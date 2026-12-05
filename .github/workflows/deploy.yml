@@ -20,6 +20,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Check backend and seed
+        working-directory: backend
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test
+          DATABASE_URL: sqlite:///./ci-test.sqlite
+        run: |
+          pip install -r requirements.txt httpx
+          python -m compileall -q app
+          python -m app.seed
+          python -c "import runpy; runpy.run_path('tests/test_seed_api.py')['test_employee_flow']()"
+
       - name: Set image prefix
         id: images
         run: echo "prefix=${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
@@ -82,6 +106,7 @@ jobs:
               docker login ghcr.io --username '$GITHUB_ACTOR' --password-stdin
               docker compose -f '$incoming' pull
               mv -- '$incoming' docker-compose.yml
+              docker compose run --rm backend python -m app.seed
               docker compose up -d --remove-orphans --wait
               docker image prune -f
             "

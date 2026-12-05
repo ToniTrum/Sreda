@@ -1,0 +1,84 @@
+.main {
+  overflow-wrap: anywhere;
+}
+.box label {
+  display: block;
+  margin: var(--space-4) 0;
+}
+.library section,.library article article {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-4);
+  margin-top: var(--space-4);
+}
+.library button {
+  display: inline-flex;
+  margin: var(--space-2) var(--space-1) 0 0;
+}
+.library p {
+  white-space: pre-wrap;
+}
+.phonebar {
+  overflow-x: auto;
+  justify-content: flex-start;
+}
+.phonebar a {
+  flex: 0 0 auto;
+  padding: var(--space-2) var(--space-3);
+}
+.box h2 {
+  margin-bottom: var(--space-3);
+}
+.illustration {
+  display: contents;
+}
+summary {
+  cursor: pointer;
+}
+.phonebar .navlink {
+  width: auto;
+}
+.employee-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--lilac);
+  object-fit: cover;
+  font-weight: 600;
+}
+.employee-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: var(--space-4) 0;
+}
+.employee-header .employee-avatar {
+  width: clamp(60px,8vw,88px);
+  height: clamp(60px,8vw,88px);
+  font-size: 24px;
+}
+.employee-header>div {
+  min-width: 0;
+}
+.photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+}
+.dashboard-summary {
+  margin-top: var(--space-4);
+}
+.dashboard-materials {
+  container-type: inline-size;
+}
+@container (max-width: 260px) {
+  .dashboard-materials h2 {
+    font-size: 23px;
+  }
+  .dashboard-materials .mascot {
+    width: 30cqi;
+  }
+}

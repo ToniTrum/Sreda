@@ -1,0 +1,41 @@
+/* Creative Tech palette and semantic interface tokens. */
+:root {
+  color-scheme: light;
+  --ink: #20221e;
+  --paper: #f8f8f3;
+  --white: #fffefa;
+  --lilac: #c5b4f1;
+  --mint: #c5e1d3;
+  --yellow: #ffdb70;
+  --muted: #565b52;
+  --line: #cbd0c4;
+  --line-strong: #969d90;
+  --focus: #6740a2;
+  --hover: color-mix(in srgb, var(--ink) 7%, var(--white));
+  --selected: color-mix(in srgb, var(--lilac) 35%, var(--white));
+  --success: #305b42;
+  --danger: #942e38;
+  --danger-bg: #fbeef0;
+  --pattern-dot: color-mix(in srgb, var(--ink) 16%, transparent);
+  --translucent-surface: color-mix(in srgb, var(--white) 74%, transparent);
+  --scrim: rgb(32 34 30 / 36%);
+  --font-display: "Manrope", "Segoe UI", sans-serif;
+  --font-body: "Golos Text", "Segoe UI", sans-serif;
+  --text-small: .875rem;
+  --text-body: 1rem;
+  --text-section: clamp(1.375rem, 2vw, 2rem);
+  --text-title: clamp(2.25rem, 5vw, 4.5rem);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --radius-card: 24px;
+  --radius-field: 12px;
+  --control-height: 44px;
+  --icon-size: 20px;
+  --side: 224px;
+  --pad: var(--space-8);
+}

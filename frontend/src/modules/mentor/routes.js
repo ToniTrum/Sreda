@@ -1,0 +1,10 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { TaskBuilder } from "./roadmap-builder/TaskBuilder";
+import { CompanyDiagramPage } from "./roadmap-builder/DiagramEditor";
+import { ServerReview } from "./review/ServerReview";
+import { DashboardPage } from "./dashboard/DashboardPage";
+import { Navigate, Route } from "react-router-dom";
+import { MentorLayout } from "./MentorLayout";
+import { sections } from "./navigation";
+import { LibraryPage } from "./library/LibraryPage";
+export const mentorRoutes = (_jsxs(Route, { path: "/mentor", element: _jsx(MentorLayout, {}), children: [sections.map(([path]) => path === "" ? (_jsx(Route, { index: true, element: _jsx(DashboardPage, {}) }, "dashboard")) : (_jsx(Route, { path: path, element: path === "tasks" ? (_jsx(TaskBuilder, {})) : path === "company" ? (_jsx(CompanyDiagramPage, {})) : path === "library" ? (_jsx(LibraryPage, {})) : path === "review" ? (_jsx(ServerReview, {})) : null }, path))), _jsx(Route, { path: "employees/server/:id", element: _jsx(ServerReview, {}) }), _jsx(Route, { path: "employees/:id", element: _jsx(Navigate, { to: "/mentor/employees", replace: true }) }), _jsx(Route, { path: "review/final/:id", element: _jsx(ServerReview, {}) }), _jsx(Route, { path: "support/:id", element: _jsx(Navigate, { to: "/mentor/support", replace: true }) }), _jsx(Route, { path: "review/:id", element: _jsx(Navigate, { to: "/mentor/review", replace: true }) })] }));
