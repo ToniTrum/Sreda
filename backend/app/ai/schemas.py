@@ -64,3 +64,49 @@ class TrainingAnalyticsOut(BaseModel):
     frequent_questions: list[str]
     ai_recommendations: list[str]
     used_llm: bool
+
+
+class ExamMessage(BaseModel):
+    role: Literal["assistant", "user"]
+    text: str
+
+
+class OralExamStartIn(BaseModel):
+    employee_id: str
+    task_id: str
+    max_turns: int = 3
+
+
+class OralExamAnswerIn(BaseModel):
+    answer_text: str
+
+
+class OralExamStateOut(BaseModel):
+    session_id: str
+    employee_id: str
+    task_id: str
+    status: Literal["in_progress", "finished"]
+    turn_count: int
+    max_turns: int
+    ai_reply: str
+    messages: list[ExamMessage]
+    score: int | None = None
+    passed: bool | None = None
+    mistakes: list[str] = []
+    study_recommendations: list[str] = []
+    attempt_id: int | None = None
+    used_llm: bool = True
+
+
+class CheckRoadmapIn(BaseModel):
+    position_id: str
+    material_id: str | None = None
+
+
+class CheckRoadmapOut(BaseModel):
+    position_id: str
+    coverage_score: int  # 0..100
+    covered_topics: list[str]
+    missing_topics: list[str]
+    recommendations: list[str]
+    used_llm: bool
