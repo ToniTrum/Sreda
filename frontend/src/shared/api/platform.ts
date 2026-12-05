@@ -95,6 +95,7 @@ export async function importText(m: Material, selected?: string[]) {
         module_title: m.title,
         block_type: "theory",
         theory_markdown: b.text,
+        media_items: b.media_items ?? [],
         source_material_id: m.id,
         source_section: blockTitle(b.excerpt),
       });

@@ -1,3 +1,4 @@
+import { BlockMedia } from "../../../shared/BlockMedia";
 import Markdown from "react-markdown";
 import { useEffect, useState } from "react";
 import { useApp } from "../../../app/providers";
@@ -104,7 +105,7 @@ export default function Learning({ blockId }: { blockId?: string }) {
       <div className="frame stack">
         <Card className="mint">
           <span className="tag">◎ Учебный блок</span>
-          <div className="bodytext"><Markdown>{block.theory_markdown}</Markdown></div>
+          <div className="bodytext"><Markdown>{block.theory_markdown}</Markdown><BlockMedia items={block.media_items} /></div>
           {block.source_section && (
             <p className="small">Источник: {block.source_section}</p>
           )}

@@ -6,16 +6,16 @@ export class ApiError extends Error {
     super(message);
   }
 }
-type Options = Omit<RequestInit, "body"> & { json?: unknown };
+type Options = Omit<RequestInit, "body"> & { json?: unknown; form?: FormData };
 
 export async function request<T>(
   path: string,
-  { json, ...options }: Options = {},
+  { json, form, ...options }: Options = {},
 ): Promise<T> {
   const headers = new Headers(options.headers);
   headers.set("Accept", "application/json");
   if (json !== undefined) headers.set("Content-Type", "application/json");
-  const timeout = AbortSignal.timeout(15000);
+  const timeout = AbortSignal.timeout(form ? 300000 : 15000);
   const signal = options.signal
     ? AbortSignal.any([timeout, options.signal])
     : timeout;
@@ -28,7 +28,7 @@ export async function request<T>(
         ...options,
         headers,
         signal,
-        body: json === undefined ? undefined : JSON.stringify(json),
+        body: json === undefined ? form : JSON.stringify(json),
       },
     );
     if (response.status === 204) return undefined as T;

@@ -1,4 +1,7 @@
+export type MediaItem = { type: 'image' | 'video'; url: string; title: string; caption: string }
+
 export interface Block {
+  media_items?: MediaItem[]
   id: string
   excerpt: string
   text: string

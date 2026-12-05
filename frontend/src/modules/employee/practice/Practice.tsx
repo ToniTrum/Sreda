@@ -1,3 +1,4 @@
+import { BlockMedia } from "../../../shared/BlockMedia";
 import Markdown from "react-markdown";
 import { portal, post } from "../../../shared/api/platform";
 import { Link } from "react-router-dom";
@@ -86,7 +87,7 @@ export function Practice() {
               />
             )}
             <h1>{b.title}</h1>
-            <Markdown>{b.theory_markdown}</Markdown>
+            <Markdown>{b.theory_markdown}</Markdown><BlockMedia items={b.media_items} />
             <label>
               Сотрудник для проверки
               <select value={person} onChange={(e) => set(e.target.value)}>

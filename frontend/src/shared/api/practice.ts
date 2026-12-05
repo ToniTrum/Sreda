@@ -14,7 +14,7 @@ export type Block = {
   id: string;
   title: string;
   module_title: string;
-  theory_markdown: string;
+  media_items?: import("../library").MediaItem[]; theory_markdown: string;
   tasks: Task[];
 };
 export type Person = {

@@ -1,6 +1,8 @@
 services:
   backend:
     image: ghcr.io/${IMAGE_PREFIX:-tonitrum/hakaton_govna}-backend:latest
+    volumes:
+      - material_uploads:/app/uploads
     env_file:
       - .env
     restart: unless-stopped
@@ -19,3 +21,6 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+
+volumes:
+  material_uploads:
