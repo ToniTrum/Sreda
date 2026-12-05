@@ -8,6 +8,7 @@ from app.learning.models import (
     Material,
     PositionRoadmapItem,
     Task,
+    Attempt
 )
 from app.learning.schemas import (
     AssignRoadmapIn,
@@ -22,6 +23,17 @@ from app.learning.schemas import (
     TaskCreate,
     TaskManagerOut,
     TaskPublicOut,
+    AttemptOut,
+    AttemptSubmitIn,
+    CompleteBlockIn,
+    EmployeeReportOut,
+    ManagerVerifyIn,
+)
+from app.learning.service import (
+    build_employee_report,
+    check_and_complete_block,
+    submit_task_attempt,
+    verify_attempt_by_manager,
 )
 from app.users.models import Position, User
 
@@ -197,3 +209,56 @@ def get_employee_roadmap(employee_id: str, db: Session = Depends(get_db)):
         progress_percent=progress,
         steps=steps,
     )
+
+
+@router.post("/tasks/{task_id}/submit", response_model=AttemptOut)
+def submit_attempt(
+    task_id: str, payload: AttemptSubmitIn, db: Session = Depends(get_db)
+):
+    return submit_task_attempt(
+        db=db,
+        employee_id=payload.employee_id,
+        task_id=task_id,
+        user_answer=payload.user_answer,
+    )
+
+
+@router.post("/blocks/{block_id}/complete", response_model=EmployeeRoadmapOut)
+def complete_block_manually(
+    block_id: str, payload: CompleteBlockIn, db: Session = Depends(get_db)
+):
+    block = db.get(LearningBlock, block_id)
+    if not block:
+        raise HTTPException(status_code=404, detail="Блок не найден")
+
+    check_and_complete_block(db=db, employee_id=payload.employee_id, block_id=block_id)
+    db.commit()
+    return get_employee_roadmap(employee_id=payload.employee_id, db=db)
+
+
+@router.get("/employees/{employee_id}/attempts", response_model=list[AttemptOut])
+def list_employee_attempts(employee_id: str, db: Session = Depends(get_db)):
+    return (
+        db.query(Attempt)
+        .filter(Attempt.employee_id == employee_id)
+        .order_by(Attempt.created_at.desc())
+        .all()
+    )
+
+
+@router.patch("/attempts/{attempt_id}/verify", response_model=AttemptOut)
+def verify_attempt(
+    attempt_id: int, payload: ManagerVerifyIn, db: Session = Depends(get_db)
+):
+    return verify_attempt_by_manager(
+        db=db,
+        attempt_id=attempt_id,
+        score=payload.score,
+        passed=payload.passed,
+        comment=payload.comment,
+    )
+
+
+@router.get("/employees/{employee_id}/report", response_model=EmployeeReportOut)
+def get_employee_report(employee_id: str, db: Session = Depends(get_db)):
+    return build_employee_report(db=db, employee_id=employee_id)
