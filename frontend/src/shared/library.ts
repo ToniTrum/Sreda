@@ -5,6 +5,7 @@ export interface Block {
   approved: boolean
 }
 export interface Material {
+  file?: {storageId?:string,name:string,type:string}
   id: string
   title: string
   source: string
@@ -20,4 +21,10 @@ export function prepare(title: string, source: string): Material {
       id: crypto.randomUUID(), excerpt, text: excerpt, approved: false
     }))
   }
+}
+
+
+export function blockTitle(text:string){
+  const first=text.trim().split(/\r?\n/,1)[0].replace(/\\$/, '').trim();
+  return first.length>100 ? first.slice(0,97).trimEnd()+'…' : first;
 }

@@ -1,3 +1,7 @@
+
+import { MaterialActions } from "./MaterialActions";
+import { Upload } from "./Upload";
+import { Attachment } from "../../../shared/Attachment";
 import { useState, useEffect } from "react";
 import type { Block, Material } from "../../../shared/library";
 import * as library from "../../../shared/localLibrary";
@@ -23,12 +27,21 @@ function Editor({
     >
       <strong>Блок {number}</strong>{" "}
       <small>{block.approved ? "Утверждён" : "Черновик"}</small>
-      <details>
-        <summary>Фрагмент источника</summary>
-        <p>{block.excerpt}</p>
-      </details>
+      {(block.approved ? block.text : text) !== block.excerpt && (
+        <details>
+          <summary>Фрагмент источника</summary>
+          <p>{block.excerpt}</p>
+        </details>
+      )}
       {block.approved ? (
-        <p>{block.text}</p>
+        block.text.includes("\n") ? (
+          <details>
+            <summary>{block.text.split("\n")[0]}</summary>
+            <p>{block.text.slice(block.text.indexOf("\n") + 1)}</p>
+          </details>
+        ) : (
+          <p>{block.text}</p>
+        )
       ) : (
         <>
           <textarea
@@ -76,38 +89,12 @@ export function LibraryPage() {
     <div className="library">
       {error && <p role="alert">{error}</p>}
       <div className="homegrid">
-        <form
-          className="box"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const form = e.currentTarget;
-            const data = new FormData(form);
-            if (
-              commit(() =>
-                library.add(
-                  String(data.get("title")),
-                  String(data.get("source")),
-                ),
-              )
-            )
-              form.reset();
+        <Upload
+          saved={(items) => {
+            setItems(items);
+            setError("");
           }}
-        >
-          <h2>Новая инструкция</h2>
-          <label>
-            Название
-            <input name="title" required />
-          </label>
-          <label>
-            Текст инструкции
-            <textarea rows={8} name="source" required aria-describedby="hint" />
-          </label>
-          <p id="hint">
-            Разделите абзацы пустой строкой. Каждый станет отдельным учебным
-            блоком.
-          </p>
-          <button className="primary">Подготовить черновики</button>
-        </form>
+        />
         <article className="box">
           <h2>Материалы {items && <small>{items.length}</small>}</h2>
           {items?.length === 0 && (
@@ -116,6 +103,13 @@ export function LibraryPage() {
           {items?.map((m) => (
             <article key={m.id}>
               <h3>{m.title}</h3>
+              <MaterialActions
+                m={m}
+                saved={(msg) => {
+                  if (commit(library.list)) setError(msg);
+                }}
+              />
+              {m.file && <Attachment file={m.file} id={m.id} />}
               {m.blocks.map((block, i) => (
                 <Editor
                   key={block.id}
@@ -131,3 +125,4 @@ export function LibraryPage() {
     </div>
   );
 }
+

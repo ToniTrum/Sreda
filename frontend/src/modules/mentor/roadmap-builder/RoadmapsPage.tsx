@@ -1,3 +1,4 @@
+import {blockTitle} from "../../../shared/library";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { catalog, saveRoute } from "../../../shared/api/roadmaps";
@@ -24,7 +25,7 @@ export function RoadmapsPage() {
     ? JSON.stringify(original) !== JSON.stringify(draft)
     : Boolean(draft.name || draft.position || draft.blocks.length);
   const label = (id: string) =>
-    blocks.find((b) => b.id === id)?.text ?? "Недоступный блок";
+    blockTitle(blocks.find((b) => b.id === id)?.text ?? "Недоступный блок");
   function edit(route?: Roadmap) {
     setOriginal(route);
     set(route ?? empty());
@@ -98,7 +99,7 @@ export function RoadmapsPage() {
               .filter((b) => !draft.blocks.includes(b.id))
               .map((b) => (
                 <option key={b.id} value={b.id}>
-                  {b.source} · {b.text}
+                  {b.source} · {blockTitle(b.text)}
                 </option>
               ))}
           </select>
@@ -181,3 +182,4 @@ export function RoadmapsPage() {
     </div>
   );
 }
+

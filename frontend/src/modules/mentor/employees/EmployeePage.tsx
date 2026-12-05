@@ -1,3 +1,4 @@
+import {Attachment} from "../../../shared/Attachment";
 import { AcceptanceCard } from "../review/FinalPage";
 import { EmployeeHeader } from "./EmployeeHeader";
 import { useState } from "react";
@@ -86,7 +87,7 @@ export function EmployeePage() {
                   <ol>
                     {r.blocks.map((k) => (
                       <li key={k}>
-                        {label(k)} ·{" "}
+                        {blocks.filter(b=>b.id===k).map(b=>b.file && <Attachment key={b.id} id={b.materialId} file={b.file}/>)}{label(k)} ·{" "}
                         {done(r.id, k)
                           ? "Зачтено"
                           : (statuses[
@@ -192,3 +193,4 @@ export function EmployeePage() {
     </>
   );
 }
+

@@ -58,7 +58,7 @@ export function profile(id: string) {
     routes: team.roadmaps.filter(
       (r) => r.position.toLowerCase() === person?.position.toLowerCase(),
     ),
-    blocks: list().flatMap((m) => m.blocks),
+    blocks: list().flatMap(m => m.blocks.map(b=>({...b,file:m.file,materialId:m.id}))),
     reviews: team.review.filter((x) => x.employeeId === id),
   };
 }
@@ -97,3 +97,4 @@ export function importAttempts(id: string, json: string) {
   }
   localStorage.setItem(key(id), JSON.stringify([...merged.values()]));
 }
+

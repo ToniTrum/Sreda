@@ -1,3 +1,4 @@
+import { ServerPanel } from "./ServerPanel";
 import { useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { ic } from "../../shared/art";
@@ -6,14 +7,15 @@ import { sections } from "./navigation";
 export function MentorLayout() {
   const { pathname } = useLocation();
   const [, title, , description] =
-    sections.find((s) => s[0] === (pathname.toLowerCase().split("/")[2] || "")) ??
-    sections[0];
+    sections.find(
+      (s) => s[0] === (pathname.toLowerCase().split("/")[2] || ""),
+    ) ?? sections[0];
   const mobile = useRef<HTMLElement>(null);
   useEffect(() => {
     document.title = "Среда · " + title;
-    mobile.current?.querySelector('.active')?.scrollIntoView({
-      block: 'nearest',
-      inline: 'center',
+    mobile.current?.querySelector(".active")?.scrollIntoView({
+      block: "nearest",
+      inline: "center",
     });
   }, [title]);
   const links = sections.map(([path, name, icon]) => (
@@ -64,6 +66,9 @@ export function MentorLayout() {
               <h1>{title}</h1>
               <p className="sub">{description}</p>
             </div>
+            {pathname.split("/")[2] && !pathname.split("/")[3] && (
+              <ServerPanel section={pathname.split("/")[2] || ""} />
+            )}
             <Outlet />
           </div>
         </main>

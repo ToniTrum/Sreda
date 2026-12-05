@@ -32,3 +32,23 @@ export function revise(previous: Block, text: string, approved: boolean) {
   Object.assign(block, {text, approved})
   return save(items)
 }
+export function insert(item:Material){return save([item,...list()])}
+import {loadTeam} from './team'
+export function replaceMaterial(previous:Material,next?:Material){
+ const items=list()
+ const index=items.findIndex(m=>m.id===previous.id)
+ if(JSON.stringify(items[index])!==JSON.stringify(previous))throw Error('Материал изменился. Обновите страницу.')
+ if(!next||next.blocks!==previous.blocks){
+ const ids=new Set(previous.blocks.map(b=>b.id))
+ const team=loadTeam()
+ const route=team.roadmaps.find(r=>r.blocks.some(id=>ids.has(id)))
+ if(route)throw Error('Блок используется в маршруте «'+route.name+'». Сначала уберите его из маршрута или создайте отдельный материал.')
+ for(const p of team.employees){
+ const attempts=JSON.parse(localStorage.getItem('sreda.attempts.v1.'+p.id)??'[]')
+ if(attempts.some((a:{blockId:string})=>ids.has(a.blockId)))throw Error('По блокам сохранены попытки сотрудников. Создайте отдельный материал для новой версии.')
+ }
+ }
+ if(next)items[index]=next
+ else items.splice(index,1)
+ return save(items)
+}

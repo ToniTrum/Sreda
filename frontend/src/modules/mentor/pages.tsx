@@ -58,9 +58,9 @@ export function Workspace({ page }: { page: string }) {
             })
           }
         >
-          <h2>Новый сотрудник</h2>
+          <h2>Добавить в браузере</h2>
           <label>
-            Имя и фамилия
+            Фио
             <input name="name" required />
           </label>
           <label>
@@ -71,7 +71,7 @@ export function Workspace({ page }: { page: string }) {
           <button className="primary">Добавить</button>
         </form>
         <section className="box">
-          <h2>Команда</h2>
+          <h2>Команда в браузере</h2>
           {team.employees.length
             ? team.employees.map((x) => (
                 <Link
@@ -169,3 +169,4 @@ export function Workspace({ page }: { page: string }) {
     </div>
   );
 }
+

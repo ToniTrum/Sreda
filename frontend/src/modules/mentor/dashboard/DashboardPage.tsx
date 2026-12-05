@@ -1,3 +1,4 @@
+import { ServerPanel } from "../ServerPanel";
 import { useReducer, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { art, penguin } from "../../../shared/art";
@@ -12,7 +13,7 @@ export function DashboardPage() {
   try {
     data = overview();
   } catch {
-    return <p role="alert">Не удалось прочитать данные сводки.</p>;
+    return <><ServerPanel section="" /><p role="alert">Не удалось прочитать данные сводки.</p></>;
   }
   const { queue, groups, next, materials, average, adapting, help } = data;
   const { target, title } = next;
@@ -32,6 +33,7 @@ export function DashboardPage() {
           dangerouslySetInnerHTML={{ __html: art }}
         />
       </section>
+      <div className="dashboard-summary"><ServerPanel section="" /></div>
       <section className="box dashboard-summary">
         <h2>Сводка команды</h2>
         <div className="actions">
@@ -105,5 +107,6 @@ export function DashboardPage() {
     </>
   );
 }
+
 
 

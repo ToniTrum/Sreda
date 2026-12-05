@@ -1,4 +1,4 @@
-import { EmployeeSupport } from "../modules/employee/support/EmployeeSupport";
+import { employeeRoutes } from "../modules/employee/routes";
 import { BrowserRouter, Routes, Route, Navigate, Link } from "react-router-dom";
 import { mentorRoutes } from "../modules/mentor/routes";
 
@@ -8,7 +8,7 @@ export function AppRouter() {
       <Routes>
         <Route path="/" element={<Navigate to="/mentor" replace />} />
         {mentorRoutes}
-        <Route path="/employee/support" element={<EmployeeSupport />} />
+        {employeeRoutes}
         <Route
           path="*"
           element={<Link to="/mentor">Открыть кабинет администратора</Link>}
@@ -17,3 +17,4 @@ export function AppRouter() {
     </BrowserRouter>
   );
 }
+

@@ -1,3 +1,4 @@
+import {blockTitle} from "../../../shared/library";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -15,7 +16,7 @@ const pct = (n: number, d: number) => Math.round((100 * n) / d) + "%";
 function Skill({ tasks }: { tasks: Tasks }) {
   const b = tasks[0].block;
   const s = stats(tasks);
-  const title = b?.skill ?? "Блок · " + (b?.text ?? "Недоступен");
+  const title = b?.skill ?? blockTitle(b?.text ?? "Недоступен");
   return (
     <article className="box">
       <h3>{title}</h3>
@@ -41,7 +42,7 @@ function Skill({ tasks }: { tasks: Tasks }) {
             <h3>
               {t.person.name} · {t.route.name}
             </h3>
-            <p>{t.block?.text}</p>
+            <p style={{whiteSpace:"pre-line"}}>{t.block?.text}</p>
             {!t.tries.length && "Нет попыток"}
             {t.tries.map((a) => (
               <details key={a.id}>
@@ -143,7 +144,7 @@ export function AnalyticsPage() {
                       .{" "}
                       {next
                         ? "Следующий блок · " +
-                          (next.block?.text ?? "недоступен")
+                          blockTitle(next.block?.text ?? "недоступен")
                         : "Маршрут пройден."}
                     </p>
                   );
@@ -170,7 +171,7 @@ export function AnalyticsPage() {
             return (
               <details key={b.id}>
                 <summary>
-                  {b.source} · {b.text}
+                  {b.source} · {blockTitle(b.text)}
                 </summary>
                 <p>
                   Успех первой попытки ·{" "}
@@ -217,3 +218,4 @@ export function AnalyticsPage() {
     </>
   );
 }
+

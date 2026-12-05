@@ -1,3 +1,30 @@
+import { loadTeam } from "../../shared/team";
+import { Link } from "react-router-dom";
+function Archive({ routes = false }: { routes?: boolean }) {
+  try {
+    const team = loadTeam();
+    const entries = routes ? team.roadmaps : team.employees;
+    return entries.length ? (
+      <details>
+        <summary>Ранее сохранённые записи · {entries.length}</summary>
+        <small>Архив на этом устройстве</small>
+        {routes ? (
+          <RoadmapsPage />
+        ) : (
+          team.employees.map((e) => (
+            <Link key={e.id} className="row" to={"/mentor/employees/" + e.id}>
+              {e.name} · {e.position}
+            </Link>
+          ))
+        )}
+      </details>
+    ) : null;
+  } catch {
+    return <p>Архив недоступен.</p>;
+  }
+}
+import { ServerReview } from "./review/ServerReview";
+import { ServerDirectory } from "./employees/ServerDirectory";
 import { SupportPage } from "./support/SupportPage";
 import { DashboardPage } from "./dashboard/DashboardPage";
 import { AnalyticsPage } from "./analytics/AnalyticsPage";
@@ -25,19 +52,26 @@ export const mentorRoutes = (
             ) : path === "analytics" ? (
               <AnalyticsPage />
             ) : path === "roadmaps" ? (
-              <RoadmapsPage />
+              <Archive routes />
             ) : path === "library" ? (
               <LibraryPage />
             ) : (
               <>
-                {path === "review" && <Queue />}
-                <Workspace page={path} />
+                {path === "review" && (
+                  <>
+                    <ServerReview />
+                    <Queue />
+                  </>
+                )}
+
+                {path === "employees" ? <Archive /> : <Workspace page={path} />}
               </>
             )
           }
         />
       ),
     )}
+    <Route path="employees/server/:id" element={<ServerReview />} />
     <Route path="employees/:id" element={<EmployeePage />} />
     <Route path="review/final/:id" element={<FinalPage />} />
     <Route path="support/:id" element={<SupportPage />} />
