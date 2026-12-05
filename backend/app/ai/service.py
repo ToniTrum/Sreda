@@ -262,7 +262,8 @@ def generate_blocks_from_material(
         '"payload": {"options": [{"id": "a", "text": "..."}]}, '
         '"reference_answer": {"selected": "a"}, "criteria": ["критерий 1"]}]}]}'
     )
-    user_prompt = f"НАЗВАНИЕ ДОКУМЕНТА: {material.title}\n\nТЕКСТ:\n{material.raw_text}"
+    text_for_llm = material.raw_text[:20000]
+    user_prompt = f"НАЗВАНИЕ ДОКУМЕНТА: {material.title}\n\nТЕКСТ:\n{text_for_llm}"
 
     result = call_llm_json(system_prompt, user_prompt, temperature=0.3)
     used_llm = False

@@ -40,6 +40,7 @@ from app.learning.service import (
     submit_task_attempt,
     verify_attempt_by_manager,
 )
+from app.learning.parser import parse_document_upload
 from app.users.models import Position, User
 
 router = APIRouter(tags=["Learning & Constructor"])
@@ -317,3 +318,24 @@ def attach_media_to_block(
     db.commit()
     db.refresh(block)
     return block
+
+
+@router.post("/materials/upload", response_model=MaterialOut, status_code=201)
+def upload_material_file(
+    file: UploadFile = File(...),
+    title: str = Form(""),
+    db: Session = Depends(get_db),
+):
+    raw_text, sections = parse_document_upload(file)
+
+    doc_title = title.strip() or Path(file.filename or "Документ").stem
+    material = Material(
+        id=f"mat-{uuid.uuid4().hex[:8]}",
+        title=doc_title,
+        raw_text=raw_text,
+        sections=sections,
+    )
+    db.add(material)
+    db.commit()
+    db.refresh(material)
+    return material
