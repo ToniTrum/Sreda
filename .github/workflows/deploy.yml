@@ -1,0 +1,87 @@
+name: Build and Deploy FastAPI + React
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image-prefix: ${{ steps.images.outputs.prefix }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set image prefix
+        id: images
+        run: echo "prefix=${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Build images
+        env:
+          IMAGE_PREFIX: ${{ steps.images.outputs.prefix }}
+        run: |
+          docker build --tag "ghcr.io/${IMAGE_PREFIX}-backend:latest" backend
+          docker build --tag "ghcr.io/${IMAGE_PREFIX}-frontend:latest" frontend
+
+      - name: Push images to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_PREFIX: ${{ steps.images.outputs.prefix }}
+        run: |
+          printf '%s\n' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "ghcr.io/${IMAGE_PREFIX}-backend:latest"
+          docker push "ghcr.io/${IMAGE_PREFIX}-frontend:latest"
+
+  deploy:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy over SSH
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SERVER_KNOWN_HOSTS: ${{ vars.SERVER_KNOWN_HOSTS }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_PREFIX: ${{ needs.build-and-push.outputs.image-prefix }}
+        run: |
+          set -euo pipefail
+          : "${SERVER_KNOWN_HOSTS:?Set SERVER_KNOWN_HOSTS to the verified SSH known_hosts entry}"
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$SERVER_SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$SERVER_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          ssh_options=(-i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_dir/known_hosts")
+          server="$SERVER_USER@$SERVER_HOST"
+          incoming="docker-compose.${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}.yml"
+          scp "${ssh_options[@]}" docker-compose.yml "$server:/var/www/my-project/$incoming"
+          printf '%s\n' "$GHCR_TOKEN" |
+            ssh "${ssh_options[@]}" "$server" "
+              set -eu
+              cd /var/www/my-project
+              export IMAGE_PREFIX='$IMAGE_PREFIX'
+              DOCKER_CONFIG=\$(mktemp -d)
+              export DOCKER_CONFIG
+              trap 'rm -rf -- \"\$DOCKER_CONFIG\"; rm -f -- \"$incoming\"' EXIT
+              docker login ghcr.io --username '$GITHUB_ACTOR' --password-stdin
+              docker compose -f '$incoming' pull
+              mv -- '$incoming' docker-compose.yml
+              docker compose up -d --remove-orphans --wait
+              docker image prune -f
+            "
