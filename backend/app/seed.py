@@ -14,6 +14,7 @@ from app.learning.models import (
 )
 from app.support.models import SupportRequest
 from app.users.models import Position, User
+from app.company import Department, CompanyDiagram, ColleagueProfile
 
 UPLOAD_DIR = Path("uploads")
 
@@ -181,6 +182,7 @@ def seed_all(reset: bool = False) -> None:
         # =============================================================
         # 2. БАЗА ЗНАНИЙ (включая раздел из «Живой БЗ»)
         # =============================================================
+      
         material = Material(
             id="mat-purchasing-01",
             title="Регламент закупок комплектующих для модульных зданий «Примконструкт»",
@@ -600,6 +602,7 @@ def seed_all(reset: bool = False) -> None:
                     "text": "Отлично, все ключевые требования названы верно! Устный зачёт сдан.",
                 },
             ]
+            
             oral_attempt = Attempt(
                 employee_id="emp-3",
                 task_id="task-oral-1",

@@ -15,6 +15,10 @@ from app.users.router import router as users_router
 from app.learning.router import router as learning_router
 from app.support.router import router as support_router
 from app.ai.router import router as ai_router
+from app.company import router as company_router
+
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
 
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
@@ -49,6 +53,7 @@ app.include_router(users_router, prefix=API_PREFIX)
 app.include_router(learning_router, prefix=API_PREFIX)
 app.include_router(support_router, prefix=API_PREFIX)
 app.include_router(ai_router, prefix=API_PREFIX)
+app.include_router(company_router, prefix=API_PREFIX)
 
 
 @app.get("/health", tags=["System"])
