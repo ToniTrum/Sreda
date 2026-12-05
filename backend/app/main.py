@@ -1,3 +1,4 @@
+import httpx
 from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,7 +16,9 @@ from app.ai.router import router as ai_router
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
-    yield
+    with httpx.Client(follow_redirects=False) as client:
+        app.state.llm_client = client
+        yield
 
 
 app = FastAPI(

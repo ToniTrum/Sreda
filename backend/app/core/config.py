@@ -1,3 +1,4 @@
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -7,6 +8,11 @@ class Settings(BaseSettings):
     POSTGRES_DB: str
     POSTGRES_HOST: str = "localhost"
     POSTGRES_PORT: int = 5432
+
+    AI_DEMO_MODE: bool = False
+    AI_ENABLED: bool = False
+    LLM_TIMEOUT_SECONDS: float = Field(default=25, gt=0, le=120)
+    LLM_MAX_RETRIES: int = Field(default=0, ge=0, le=1)
 
     LLM_API_KEY: str = ""
     LLM_BASE_URL: str = "https://api.openai.com/v1"
