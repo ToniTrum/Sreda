@@ -262,4 +262,3 @@ def verify_attempt(
 @router.get("/employees/{employee_id}/report", response_model=EmployeeReportOut)
 def get_employee_report(employee_id: str, db: Session = Depends(get_db)):
     return build_employee_report(db=db, employee_id=employee_id)
->>>>>>> sergey
