@@ -1,0 +1,25 @@
+@import './prototype.css';
+.main {overflow-wrap:anywhere}
+.box label {display:block;margin:16px 0}
+.box input:not([type=checkbox]),.box textarea,.box select {display:block;width:100%;border:1px solid var(--line);background:var(--paper);padding:10px;border-radius:12px;margin:7px 0}
+.library section,.library article article {border-top:1px solid var(--line);padding-top:16px;margin-top:16px}
+.library button {display:inline-flex;margin:8px 6px 0 0}
+.library p {white-space:pre-wrap}
+.phonebar {overflow-x:auto;justify-content:flex-start}
+.phonebar a {flex:0 0 auto;padding:8px 12px}
+.box h2 {margin-bottom:14px}
+.illustration {display:contents}
+summary {cursor:pointer}
+.phonebar .navlink { width: auto; }
+.employee-avatar {display:inline-grid;place-items:center;width:40px;height:40px;flex:none;border-radius:50%;background:var(--lilac);object-fit:cover;font-weight:600}
+.employee-header {display:flex;align-items:center;gap:16px;margin:18px 0}
+.employee-header .employee-avatar {width:clamp(60px,8vw,88px);height:clamp(60px,8vw,88px);font-size:24px}
+.employee-header>div {min-width:0}
+.photo-actions {display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.dashboard-summary { margin-top: 20px; }
+.dashboard-materials { container-type: inline-size; }
+.dashboard-materials h2 { max-width: none; white-space: nowrap; }
+@container (max-width: 260px) {
+  .dashboard-materials h2 { font-size: 23px; }
+  .dashboard-materials .mascot { width: 30cqi; }
+}
