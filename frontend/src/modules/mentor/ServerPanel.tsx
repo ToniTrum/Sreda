@@ -2,7 +2,7 @@ import { blockTitle } from "../../shared/library";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Remote, Action } from "../../shared/Remote";
-import { list } from "../../shared/localLibrary";
+
 import { users, blocks, card } from "../../shared/api/practice";
 import {
   positions,
@@ -135,54 +135,25 @@ function Builder() {
           positions(),
           users(),
           blocks(),
-          Promise.resolve().then(list),
+
         ])
       }
     >
-      {([jobs, people, shared, local]) => {
+      {([jobs, people, shared]) => {
         const catalog = new Map(
           shared.map((b) => [
             b.id,
             { id: b.id, title: b.module_title + " · " + b.title },
           ]),
         );
-        for (const m of local)
-          for (const b of m.blocks) {
-            if (b.approved && !catalog.has(b.id))
-              catalog.set(b.id, {
-                id: b.id,
-                title: m.title + " · " + blockTitle(b.text),
-              });
-          }
         const choices = Array.from(catalog.values());
         const eligible = people.filter(
           (p) => position && p.position_id === position,
         );
-        async function ensure(selected: string[]) {
-          const pending = selected.filter(
-            (id) => !shared.some((b) => b.id === id),
-          );
-          const latest = list();
-          if (
-            pending.some(
-              (id) =>
-                !latest.some((m) =>
-                  m.blocks.some((b) => b.id === id && b.approved),
-                ),
-            )
-          )
-            throw Error("Блок изменился. Обновите список.");
-          for (const m of latest) {
-            if (m.blocks.some((b) => pending.includes(b.id)))
-              await importText(m, pending);
-          }
-        }
         return (
           <>
             <p>
-              Выберите блоки библиотеки. При сохранении маршрута или кейса
-              исходный текст материала и выбранные блоки станут доступны
-              команде. Медиа пока доступны на устройстве автора.
+              Выберите опубликованные блоки библиотеки, сохраните маршрут и назначьте его сотруднику.
             </p>
             <details>
               <summary>Создать рабочий кейс для блока</summary>
@@ -202,7 +173,7 @@ function Builder() {
                     throw Error(
                       "Укажите минимум два предложения и номер ожидаемого.",
                     );
-                  await ensure([field(d, "block")]);
+
                   await post("tasks", {
                     id: crypto.randomUUID(),
                     block_id: field(d, "block"),
@@ -264,7 +235,7 @@ function Builder() {
               save={async (d) => {
                 if (!ids.length) throw Error("Добавьте блок");
                 if (!position) throw Error("Выберите должность.");
-                await ensure(ids);
+
                 await template(position, ids);
                 set([]);
               }}
@@ -327,8 +298,7 @@ function Builder() {
                 name="person"
               />
               <label>
-                <input required type="checkbox" /> Заменить назначенные этапы
-                сотрудника и сбросить их прогресс
+                <input required type="checkbox" /> Заменить маршрут сотрудника и сбросить статусы этапов.
               </label>
             </Action>
           </>

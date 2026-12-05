@@ -33,9 +33,6 @@ export function Remote<T>({
       ) : (
         children(value, refresh)
       )}
-      <button className="secondary" onClick={refresh}>
-        Обновить с сервера
-      </button>
     </>
   );
 }

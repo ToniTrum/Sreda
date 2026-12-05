@@ -10,7 +10,7 @@ export const materials = () =>
 export const staff = () =>
   request<{ id: string; full_name: string; role: string }[]>("users");
 const prefix = (id: string) => "employees/" + enc(id);
-export const portal = (id: string) => "/employee/route/" + enc(id);
+export const portal = (id: string) => "/employee?employee=" + enc(id) + "#path";
 export const roadmap = (id: string) =>
   request<{
     steps: { block_id: string; block_title: string; status: string }[];
@@ -32,6 +32,7 @@ export const tickets = (id?: string) =>
   request<
     {
       id: number;
+      employee_id: string;
       employee_name: string;
       assignee_name: string;
       question: string;

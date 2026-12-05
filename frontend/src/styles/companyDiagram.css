@@ -1,0 +1,78 @@
+.canvas-node {
+  position:absolute;
+  width:190px;
+  min-height:137px;
+  padding:16px;
+  border:1px solid #85907e;
+  border-radius:18px;
+  text-align:left;
+  box-shadow:0 8px 20px #22332218;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:6px;
+  cursor:pointer;
+}
+
+.canvas-node:hover,.canvas-node.selected {
+  outline:3px solid #5a4675;
+  transform:translateY(-3px);
+}
+
+.canvas-node strong {
+  font-size:18px;
+  line-height:1.1;
+}
+
+.canvas-node small {
+  font-size:12px;
+  color:#555;
+}
+
+.node-icon {
+  font-size:23px;
+}
+
+.editor-canvas {
+  position:relative;
+  width:100%;
+  height:520px;
+  overflow:auto;
+  border:1px solid var(--line);
+  border-radius:16px;
+  background-color:#f8faf7;
+  background-image:radial-gradient(#cbd4c8 1px,transparent 1px);
+  background-size:20px 20px;
+  margin-top:18px;
+}
+
+.editor-canvas svg {
+  position:absolute;
+  left:0;
+  top:0;
+}
+
+.canvas-node.editable {
+  touch-action:none;
+  cursor:grab;
+}
+
+.node-remove {
+  position:absolute;
+  right:9px;
+  top:7px;
+  font-size:23px;
+}
+
+
+.diagram-zoom,
+.diagram-edge-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.diagram-zoom output { min-width: 4ch; text-align: center; }
+.diagram-edge-form .input { flex: 1 1 160px; min-width: 0; width: auto; margin: 0; }
+.diagram-edge-form .secondary { flex: none; white-space: nowrap; min-height: 44px; }

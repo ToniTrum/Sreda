@@ -47,14 +47,14 @@ export function ServerReview() {
                         {a.manager_verified ? "Проверена" : "Ожидает проверки"}
                       </summary>
                       <time>{new Date(a.created_at).toLocaleString()}</time>
-                      <p>Выбор · {offer?.name ?? a.user_answer.selected}</p>
+                      {a.user_answer.selected && <p>Выбор · {offer?.name ?? task?.payload.options?.find(o => o.id === a.user_answer.selected)?.text ?? a.user_answer.selected}</p>}
                       <p>
                         Обоснование ·{" "}
                         {a.user_answer.text ?? JSON.stringify(a.user_answer)}
                       </p>
                       <p>Критерии · {task?.criteria.join(" · ")}</p>
                       <p>
-                        Предварительный разбор · {a.ai_feedback.score} ·{" "}
+                        {task?.task_type === "text" ? "Оценка LLM" : "Автоматическая проверка"} · {a.ai_feedback.passed ? "Зачтено" : "На доработку"} · {a.ai_feedback.score} ·{" "}
                         {a.ai_feedback.summary}
                       </p>
                       <p>{a.ai_feedback.mistakes?.join(" · ")}</p>

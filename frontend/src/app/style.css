@@ -1,3 +1,4 @@
+@import "../styles/companyDiagram.css";
 @import './prototype.css';
 .main {overflow-wrap:anywhere}
 .box label {display:block;margin:16px 0}

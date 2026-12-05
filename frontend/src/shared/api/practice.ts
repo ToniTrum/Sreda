@@ -36,7 +36,7 @@ export type Attempt = {
   passed: boolean;
   manager_verified: boolean;
   manager_comment?: string;
-  ai_feedback: { summary?: string; score?: number; mistakes?: string[] };
+  ai_feedback: { passed?: boolean; summary?: string; score?: number; mistakes?: string[] };
 };
 export const enc = encodeURIComponent;
 const post = <T>(path: string, json: unknown) =>

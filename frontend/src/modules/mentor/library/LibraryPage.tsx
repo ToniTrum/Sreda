@@ -1,128 +1,40 @@
+import { useState } from "react";
+import { Action } from "../../../shared/Remote";
+import { prepare, type Material } from "../../../shared/library";
+import { importText } from "../../../shared/api/platform";
+import { list } from "../../../shared/localLibrary";
 
-import { MaterialActions } from "./MaterialActions";
-import { Upload } from "./Upload";
-import { Attachment } from "../../../shared/Attachment";
-import { useState, useEffect } from "react";
-import type { Block, Material } from "../../../shared/library";
-import * as library from "../../../shared/localLibrary";
-
-type Commit = (operation: () => Material[]) => boolean;
-
-function Editor({
-  block,
-  number,
-  commit,
-}: {
-  block: Block;
-  number: number;
-  commit: Commit;
-}) {
-  const [text, setText] = useState(block.text);
-  return (
-    <section
-      id={"block-" + encodeURIComponent(block.id)}
-      ref={(node) => {
-        if (node && location.hash.slice(1) === node.id) node.scrollIntoView();
-      }}
-    >
-      <strong>Блок {number}</strong>{" "}
-      <small>{block.approved ? "Утверждён" : "Черновик"}</small>
-      {(block.approved ? block.text : text) !== block.excerpt && (
-        <details>
-          <summary>Фрагмент источника</summary>
-          <p>{block.excerpt}</p>
-        </details>
-      )}
-      {block.approved ? (
-        block.text.includes("\n") ? (
-          <details>
-            <summary>{block.text.split("\n")[0]}</summary>
-            <p>{block.text.slice(block.text.indexOf("\n") + 1)}</p>
-          </details>
-        ) : (
-          <p>{block.text}</p>
-        )
-      ) : (
-        <>
-          <textarea
-            aria-label={"Текст блока " + number}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-          <button
-            className="primary"
-            disabled={!text.trim() || text === block.text}
-            onClick={() => commit(() => library.revise(block, text, false))}
-          >
-            Сохранить
-          </button>
-          <button
-            className="primary"
-            disabled={!text.trim()}
-            onClick={() => commit(() => library.revise(block, text, true))}
-          >
-            Утвердить
-          </button>
-        </>
-      )}
-    </section>
-  );
+function publish(material: Material) {
+  return importText({ ...material, blocks: material.blocks.map(b => ({ ...b, approved: true })) });
 }
 
 export function LibraryPage() {
-  const [items, setItems] = useState<Material[]>();
-  const [error, setError] = useState("");
-  const commit: Commit = (operation) => {
-    try {
-      setItems(operation());
-      setError("");
-      return true;
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Ошибка библиотеки");
-      return false;
-    }
-  };
-  useEffect(() => {
-    commit(library.list);
-  }, []);
-  return (
-    <div className="library">
-      {error && <p role="alert">{error}</p>}
-      <div className="homegrid">
-        <Upload
-          saved={(items) => {
-            setItems(items);
-            setError("");
-          }}
-        />
-        <article className="box">
-          <h2>Материалы {items && <small>{items.length}</small>}</h2>
-          {items?.length === 0 && (
-            <p>Здесь появятся инструкции и блоки для проверки.</p>
-          )}
-          {items?.map((m) => (
-            <article key={m.id}>
-              <h3>{m.title}</h3>
-              <MaterialActions
-                m={m}
-                saved={(msg) => {
-                  if (commit(library.list)) setError(msg);
-                }}
-              />
-              {m.file && <Attachment file={m.file} id={m.id} />}
-              {m.blocks.map((block, i) => (
-                <Editor
-                  key={block.id}
-                  block={block}
-                  number={i + 1}
-                  commit={commit}
-                />
-              ))}
-            </article>
-          ))}
-        </article>
-      </div>
-    </div>
-  );
+  const [draft, setDraft] = useState<Material>();
+  const [legacy] = useState(() => { try { return list(); } catch { return []; } });
+  const [message, setMessage] = useState("");
+  return <section className="box">
+    <h2>Добавить учебный материал</h2>
+    <p>Разделите блоки пустыми строками. После публикации они будут доступны в заданиях и маршрутах.</p>
+    <form onSubmit={event => {
+      event.preventDefault();
+      const fields = new FormData(event.currentTarget);
+      try { setDraft(prepare(String(fields.get("title")), String(fields.get("source")))); setMessage(""); }
+      catch (error) { setMessage((error as Error).message); }
+    }}>
+      <label>Название<input className="input" name="title" required /></label>
+      <label>Текст материала<textarea className="input" name="source" required rows={8} /></label>
+      <button className="secondary">Подготовить блоки</button>
+    </form>
+    {message && <p role="status">{message}</p>}
+    {draft && <Action key={draft.id} label="Утвердить и опубликовать" save={async () => {
+      await publish(draft); setDraft(undefined); window.location.reload();
+    }}>{draft.blocks.map((b,i) => <label key={b.id}>Блок {i+1}
+      <textarea className="input" value={b.text} required onChange={event => setDraft({
+        ...draft, blocks: draft.blocks.map(item => item.id === b.id ? {...item, text:event.target.value} : item)
+      })} /></label>)}</Action>}
+    {legacy.map(m => <details key={m.id}><summary>Прежний локальный материал · {m.title}</summary>
+      <Action label="Перенести текст и блоки в базу" save={async () => { await publish(m); window.location.reload(); }}>
+        <p>Будут опубликованы все блоки этого материала.</p>
+      </Action></details>)}
+  </section>;
 }
-

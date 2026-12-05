@@ -1,86 +1,37 @@
 import { useSearchParams } from "react-router-dom";
-import { useSupport } from "../../../shared/hooks/useSupport";
-import { ask, status } from "../../../shared/api/support";
+import { Action, Remote } from "../../../shared/Remote";
+import { users } from "../../../shared/api/practice";
+import { field, post, roadmap, tickets } from "../../../shared/api/platform";
+
 export function EmployeeSupport() {
   const [params, set] = useSearchParams();
-  const { team, message, submit } = useSupport();
-  if (!team) return <p role="alert">{message}</p>;
-  const employee = team.employees.find((e) => e.id === params.get("employee"));
-  const questions = team.support.filter((q) => q.employeeId === employee?.id);
-  return (
-    <main className="main">
-      <h1>Вопрос наставнику</h1>
-      <section className="box">
-        <label>
-          Сотрудник для локальной проверки
-          <select
-            value={employee?.id ?? ""}
-            onChange={(e) => set({ employee: e.target.value })}
-          >
-            <option value="">Выберите сотрудника</option>
-            {team.employees.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.name} · {e.position}
-              </option>
-            ))}
-          </select>
-        </label>
-        {!team.employees.length &&
-          "Сначала добавьте сотрудника в кабинете руководителя."}
-      </section>
-      {employee && (
-        <div key={employee.id} className="homegrid">
-          <form
-            className="box"
-            onSubmit={(e) =>
-              submit(e, (get) =>
-                ask(employee.id, get("text"), {
-                  lesson: get("lesson"),
-                  assistant: get("assistant"),
-                  sources: get("sources"),
-                }),
-              )
-            }
-          >
-            <label>
-              Вопрос
-              <textarea required name="text" />
-            </label>
-            <details>
-              <summary>Добавить контекст</summary>
-              <label>
-                Урок или задание
-                <input name="lesson" />
-              </label>
-              <label>
-                Предыдущие ответы Пикса
-                <textarea name="assistant" />
-              </label>
-              <label>
-                Источники
-                <textarea name="sources" />
-              </label>
-            </details>
-            <button className="primary">Отправить вопрос</button>
-            <p role="status">{message}</p>
-          </form>
-          <section className="box" aria-live="polite">
-            <h2>Мои обращения</h2>
-            {!questions.length && "Вопросов пока нет."}
-            {questions.map((q) => (
-              <article key={q.id}>
-                <small>
-                  {status(q)} · {q.owner || "Наставник"}
-                </small>
-                <h3>{q.text}</h3>
-                <p style={{ whiteSpace: "pre-wrap" }}>
-                  {q.response || "Ожидает ответа"}
-                </p>
-              </article>
-            ))}
-          </section>
-        </div>
-      )}
-    </main>
-  );
+  const id = params.get("employee") || "";
+  return <main className="main">
+    <h1>Вопрос наставнику</h1>
+    <Remote load={users}>{people => <label>Сотрудник
+      <select value={id} onChange={event => set({ employee: event.target.value })}>
+        <option value="">Выберите сотрудника</option>
+        {people.map(p => <option key={p.id} value={p.id}>{p.full_name}</option>)}
+      </select>
+    </label>}</Remote>
+    {id && <Remote key={id} load={() => Promise.all([roadmap(id), tickets(id)])}>
+      {([route, questions], refresh) => <>
+        <Action label="Отправить вопрос" save={async data => {
+          await post("support-requests", { employee_id: id, block_id: data.get("block") || null,
+            question: [field(data, "question"), data.get("context")].filter(Boolean).join("\n\n") });
+          refresh();
+        }}>
+          <label>Блок<select name="block"><option value="">Общий вопрос</option>
+            {route.steps.map(s => <option value={s.block_id} key={s.block_id}>{s.block_title}</option>)}
+          </select></label>
+          <label>Вопрос<textarea name="question" required /></label>
+          <label>Источники и предыдущие ответы помощника<textarea name="context" /></label>
+        </Action>
+        <h2>Мои обращения</h2>
+        {!questions.length && <p>Вопросов пока нет.</p>}
+        {questions.map(q => <article key={q.id}><h3>{q.question}</h3>
+          <p>{q.assignee_name} · {q.answer || "Ожидает ответа"}</p></article>)}
+      </>}
+    </Remote>}
+  </main>;
 }

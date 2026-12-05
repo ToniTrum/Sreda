@@ -1,20 +1,13 @@
 import { ServerPanel } from "../ServerPanel";
-import { useReducer, useEffect } from "react";
+import { Remote } from "../../../shared/Remote";
 import { Link } from "react-router-dom";
 import { art, penguin } from "../../../shared/art";
 import { overview } from "../../../shared/api/dashboard";
 export function DashboardPage() {
-  const [, refresh] = useReducer((n) => n + 1, 0);
-  useEffect(() => {
-    window.addEventListener("storage", refresh);
-    return () => window.removeEventListener("storage", refresh);
-  }, []);
-  let data;
-  try {
-    data = overview();
-  } catch {
-    return <><ServerPanel section="" /><p role="alert">Не удалось прочитать данные сводки.</p></>;
-  }
+  return <Remote load={overview}>{data => <Dashboard data={data} />}</Remote>;
+}
+
+function Dashboard({ data }: { data: Awaited<ReturnType<typeof overview>> }) {
   const { queue, groups, next, materials, average, adapting, help } = data;
   const { target, title } = next;
   return (
@@ -79,8 +72,8 @@ export function DashboardPage() {
         <section className="box">
           <h2>Требуют внимания</h2>
           {!queue.length && <p>Очередь пуста.</p>}
-          {queue.map((t) => (
-            <Link key={t.target} className="row" to={"/mentor/" + t.target}>
+          {queue.map((t, i) => (
+            <Link key={t.target + i} className="row" to={"/mentor/" + t.target}>
               <span>
                 <strong>{t.title}</strong>
                 <br />

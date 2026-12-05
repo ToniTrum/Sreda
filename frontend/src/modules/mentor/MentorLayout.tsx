@@ -49,6 +49,7 @@ export function MentorLayout() {
             Пространство администратора <span>/</span>
             <b>{title}</b>
           </div>
+          <Link to="/employee">Кабинет сотрудника</Link>
           <Link
             className="iconbutton"
             aria-label="Обращения"

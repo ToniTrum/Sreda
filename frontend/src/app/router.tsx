@@ -1,15 +1,24 @@
-// <<<<<<< front_worker
-// export type Page='today'|'path'|'lesson'|'practice'|'company'|'progress';
-// export function readRoute(){const [page='today',id]=location.hash.slice(1).split('/');return {page:(['today','path','lesson','practice','company','progress'].includes(page)?page:'today') as Page,id}}
-// export function navigate(page:Page,id?:string){location.hash=page+(id?'/'+id:'')}
-// =======
 import { employeeRoutes } from "../modules/employee/routes";
-import { BrowserRouter, Routes, Route, Navigate, Link } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Link, useMatch } from "react-router-dom";
 import { mentorRoutes } from "../modules/mentor/routes";
 
+
+import employeeStyles from "../styles/main.css?inline";
+import mentorStyles from "./style.css?inline";
+function CabinetStyles() {
+  const employeeHome = useMatch("/employee");
+  return (
+    <style>
+      {employeeHome
+        ? employeeStyles
+        : mentorStyles}
+    </style>
+  );
+}
 export function AppRouter() {
   return (
     <BrowserRouter>
+      <CabinetStyles />
       <Routes>
         <Route path="/" element={<Navigate to="/mentor" replace />} />
         {mentorRoutes}
