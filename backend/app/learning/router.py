@@ -1,4 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException
+from pathlib import Path
+import shutil
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, File, Form, UploadFile
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -12,6 +16,7 @@ from app.learning.models import (
 )
 from app.learning.schemas import (
     AssignRoadmapIn,
+    MediaItem,
     BlockCreate,
     BlockDetailForEmployeeOut,
     BlockOut,
@@ -38,6 +43,10 @@ from app.learning.service import (
 from app.users.models import Position, User
 
 router = APIRouter(tags=["Learning & Constructor"])
+
+UPLOAD_DIR = Path("uploads")
+ALLOWED_IMAGES = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+ALLOWED_VIDEOS = {".mp4", ".webm", ".mov"}
 
 
 @router.get("/materials", response_model=list[MaterialOut])
@@ -262,3 +271,49 @@ def verify_attempt(
 @router.get("/employees/{employee_id}/report", response_model=EmployeeReportOut)
 def get_employee_report(employee_id: str, db: Session = Depends(get_db)):
     return build_employee_report(db=db, employee_id=employee_id)
+
+
+@router.post("/media/upload", response_model=MediaItem, status_code=201)
+def upload_media(
+    file: UploadFile = File(...),
+    title: str = Form(""),
+    caption: str = Form(""),
+):
+    ext = Path(file.filename or "").suffix.lower()
+    if ext in ALLOWED_IMAGES:
+        media_type = "image"
+    elif ext in ALLOWED_VIDEOS:
+        media_type = "video"
+    else:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Неподдерживаемый формат '{ext}'. Разрешены фото {ALLOWED_IMAGES} и видео {ALLOWED_VIDEOS}",
+        )
+
+    UPLOAD_DIR.mkdir(exist_ok=True)
+    unique_name = f"{uuid.uuid4().hex}{ext}"
+    dest = UPLOAD_DIR / unique_name
+
+    with dest.open("wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+
+    return MediaItem(
+        type=media_type,
+        url=f"/uploads/{unique_name}",
+        title=title or (file.filename or unique_name),
+        caption=caption,
+    )
+
+
+@router.post("/blocks/{block_id}/media", response_model=BlockOut)
+def attach_media_to_block(
+    block_id: str, payload: MediaItem, db: Session = Depends(get_db)
+):
+    block = db.get(LearningBlock, block_id)
+    if not block:
+        raise HTTPException(status_code=404, detail="Учебный блок не найден")
+
+    block.media_items = [*(block.media_items or []), payload.model_dump()]
+    db.commit()
+    db.refresh(block)
+    return block

@@ -25,6 +25,8 @@ class LearningBlock(Base):
 
     sandbox_config: Mapped[dict | None] = mapped_column(JSON, default=None)
 
+    media_items: Mapped[list] = mapped_column(JSON, default=list)
+
     source_material_id: Mapped[str | None] = mapped_column(ForeignKey("materials.id"), default=None)
     source_section: Mapped[str | None] = mapped_column(String(255), default=None)
 
