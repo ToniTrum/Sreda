@@ -5,8 +5,12 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.database import Base, engine, get_db
-from app.users.router import router as users_router
+
 from app.users import models as users_models
+from app.learning import models as learning_models
+from app.support import models as support_models
+
+from app.users.router import router as users_router
 from app.learning.router import router as learning_router
 from app.support.router import router as support_router
 from app.ai.router import router as ai_router
