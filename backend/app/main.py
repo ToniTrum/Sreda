@@ -8,6 +8,7 @@ from app.core.database import Base, engine, get_db
 
 from app.users import models as users_models
 from app.learning import models as learning_models
+from app.support import models as support_models
 
 from app.users.router import router as users_router
 from app.learning.router import router as learning_router

@@ -1,4 +1,5 @@
-from sqlalchemy import Boolean, ForeignKey, Integer, JSON, String, Text
+from datetime import datetime, timezone
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, JSON, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -63,3 +64,26 @@ class EmployeeRoadmapStep(Base):
     order_index: Mapped[int] = mapped_column(Integer)
     is_blocking: Mapped[bool] = mapped_column(Boolean, default=False)
     status: Mapped[str] = mapped_column(String(20), default="available")  # locked | available | completed
+
+
+class Attempt(Base):
+    __tablename__ = "attempts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    employee_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    task_id: Mapped[str] = mapped_column(ForeignKey("tasks.id"))
+    attempt_number: Mapped[int] = mapped_column(Integer)
+    user_answer: Mapped[dict] = mapped_column(JSON)
+
+    score: Mapped[int] = mapped_column(Integer, default=0)  # 0..100
+    passed: Mapped[bool] = mapped_column(Boolean, default=False)
+    ai_feedback: Mapped[dict] = mapped_column(JSON, default=dict)
+    recommended_block_id: Mapped[str | None] = mapped_column(
+        ForeignKey("learning_blocks.id"), default=None
+    )
+
+    manager_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    manager_comment: Mapped[str | None] = mapped_column(Text, default=None)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+    )
