@@ -1,0 +1,199 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from app.core.database import get_db
+from app.learning.models import (
+    EmployeeRoadmapStep,
+    LearningBlock,
+    Material,
+    PositionRoadmapItem,
+    Task,
+)
+from app.learning.schemas import (
+    AssignRoadmapIn,
+    BlockCreate,
+    BlockDetailForEmployeeOut,
+    BlockOut,
+    EmployeeRoadmapOut,
+    EmployeeStepOut,
+    MaterialCreate,
+    MaterialOut,
+    RoadmapTemplateSetIn,
+    TaskCreate,
+    TaskManagerOut,
+    TaskPublicOut,
+)
+from app.users.models import Position, User
+
+router = APIRouter(tags=["Learning & Constructor"])
+
+
+@router.get("/materials", response_model=list[MaterialOut])
+def list_materials(db: Session = Depends(get_db)):
+    return db.query(Material).all()
+
+
+@router.post("/materials", response_model=MaterialOut, status_code=201)
+def create_material(payload: MaterialCreate, db: Session = Depends(get_db)):
+    if db.get(Material, payload.id):
+        raise HTTPException(status_code=400, detail="Материал с таким ID уже существует")
+    material = Material(**payload.model_dump())
+    db.add(material)
+    db.commit()
+    db.refresh(material)
+    return material
+
+
+@router.get("/blocks", response_model=list[BlockOut])
+def list_blocks(db: Session = Depends(get_db)):
+    return db.query(LearningBlock).all()
+
+
+@router.post("/blocks", response_model=BlockOut, status_code=201)
+def create_block(payload: BlockCreate, db: Session = Depends(get_db)):
+    if db.get(LearningBlock, payload.id):
+        raise HTTPException(status_code=400, detail="Блок с таким ID уже существует")
+    block = LearningBlock(**payload.model_dump())
+    db.add(block)
+    db.commit()
+    db.refresh(block)
+    return block
+
+
+@router.get("/blocks/{block_id}", response_model=BlockDetailForEmployeeOut)
+def get_block_for_employee(block_id: str, db: Session = Depends(get_db)):
+    block = db.get(LearningBlock, block_id)
+    if not block:
+        raise HTTPException(status_code=404, detail="Учебный блок не найден")
+    tasks = db.query(Task).filter(Task.block_id == block_id).all()
+    return BlockDetailForEmployeeOut(
+        **BlockOut.model_validate(block).model_dump(),
+        tasks=[TaskPublicOut.model_validate(t) for t in tasks],
+    )
+
+
+@router.post("/tasks", response_model=TaskManagerOut, status_code=201)
+def create_task(payload: TaskCreate, db: Session = Depends(get_db)):
+    if not db.get(LearningBlock, payload.block_id):
+        raise HTTPException(status_code=404, detail="Указанный учебный блок не найден")
+    if db.get(Task, payload.id):
+        raise HTTPException(status_code=400, detail="Задание с таким ID уже существует")
+    task = Task(**payload.model_dump())
+    db.add(task)
+    db.commit()
+    db.refresh(task)
+    return task
+
+
+@router.put("/positions/{position_id}/roadmap")
+def set_position_roadmap(
+    position_id: str, payload: RoadmapTemplateSetIn, db: Session = Depends(get_db)
+):
+    if not db.get(Position, position_id):
+        raise HTTPException(status_code=404, detail="Должность не найдена")
+
+    db.query(PositionRoadmapItem).filter(
+        PositionRoadmapItem.position_id == position_id
+    ).delete()
+
+    for item in payload.items:
+        if not db.get(LearningBlock, item.block_id):
+            raise HTTPException(status_code=404, detail=f"Блок {item.block_id} не найден")
+        db.add(
+            PositionRoadmapItem(
+                position_id=position_id,
+                block_id=item.block_id,
+                order_index=item.order_index,
+                is_blocking=item.is_blocking,
+            )
+        )
+    db.commit()
+    return {"position_id": position_id, "blocks_count": len(payload.items)}
+
+
+@router.post("/employees/{employee_id}/assign-roadmap", response_model=EmployeeRoadmapOut)
+def assign_roadmap_to_employee(
+    employee_id: str, payload: AssignRoadmapIn, db: Session = Depends(get_db)
+):
+    employee = db.get(User, employee_id)
+    if not employee:
+        raise HTTPException(status_code=404, detail="Сотрудник не найден")
+
+    target_position_id = payload.position_id or employee.position_id
+    if not target_position_id:
+        raise HTTPException(status_code=400, detail="У сотрудника не указана должность")
+
+    employee.position_id = target_position_id
+
+    template_items = (
+        db.query(PositionRoadmapItem)
+        .filter(PositionRoadmapItem.position_id == target_position_id)
+        .order_by(PositionRoadmapItem.order_index)
+        .all()
+    )
+    if not template_items:
+        raise HTTPException(status_code=404, detail="Для этой должности ещё не настроен маршрут")
+
+    db.query(EmployeeRoadmapStep).filter(
+        EmployeeRoadmapStep.employee_id == employee_id
+    ).delete()
+
+    blocked_further = False
+    for item in template_items:
+        status = "locked" if blocked_further else "available"
+        db.add(
+            EmployeeRoadmapStep(
+                employee_id=employee_id,
+                block_id=item.block_id,
+                order_index=item.order_index,
+                is_blocking=item.is_blocking,
+                status=status,
+            )
+        )
+        if item.is_blocking:
+            blocked_further = True
+
+    db.commit()
+    return get_employee_roadmap(employee_id=employee_id, db=db)
+
+
+@router.get("/employees/{employee_id}/roadmap", response_model=EmployeeRoadmapOut)
+def get_employee_roadmap(employee_id: str, db: Session = Depends(get_db)):
+    employee = db.get(User, employee_id)
+    if not employee:
+        raise HTTPException(status_code=404, detail="Сотрудник не найден")
+
+    rows = (
+        db.query(EmployeeRoadmapStep, LearningBlock)
+        .join(LearningBlock, EmployeeRoadmapStep.block_id == LearningBlock.id)
+        .filter(EmployeeRoadmapStep.employee_id == employee_id)
+        .order_by(EmployeeRoadmapStep.order_index)
+        .all()
+    )
+
+    steps = [
+        EmployeeStepOut(
+            step_id=step.id,
+            block_id=block.id,
+            module_title=block.module_title,
+            block_title=block.title,
+            block_type=block.block_type,
+            order_index=step.order_index,
+            is_blocking=step.is_blocking,
+            status=step.status,
+        )
+        for step, block in rows
+    ]
+
+    total = len(steps)
+    completed = sum(1 for s in steps if s.status == "completed")
+    progress = round((completed / total) * 100) if total else 0
+
+    return EmployeeRoadmapOut(
+        employee_id=employee_id,
+        position_id=employee.position_id,
+        total_steps=total,
+        completed_steps=completed,
+        progress_percent=progress,
+        steps=steps,
+    )
