@@ -1,1 +1,3 @@
-*_test_*
+.venv/
+.env
+__pycache__/
