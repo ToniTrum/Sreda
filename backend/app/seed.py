@@ -7,6 +7,7 @@ from app.learning.models import (
     Task,
 )
 from app.users.models import Position, User
+from app.company import Department, CompanyDiagram, ColleagueProfile
 
 
 def seed_all():
@@ -82,6 +83,50 @@ def seed_all():
         db.flush()
 
         # 2. База знаний (Регламент закупок «Примконструкт»)
+        departments = [
+            ("management", "Руководство", "Стратегия, решения по бюджету и приоритетам", "Стратегический", "#e8def5"),
+            ("engineering", "Конструкторский отдел", "Чертежи, спецификации и технические изменения", "Экспертный", "#dce9e1"),
+            ("production", "Производство", "Потребность в материалах и сборка модулей", "Исполнительный", "#f6e8c1"),
+            ("supply", "Отдел снабжения", "Поставщики, заказы, сроки и комплектность", "Координационный", "#ddd7f2"),
+            ("finance", "Финансы", "Лимиты, согласование и оплата", "Контрольный", "#e4e9d8"),
+            ("warehouse", "Склад", "Приёмка, хранение и выдача материалов", "Исполнительный", "#d6e8e7"),
+        ]
+        for id, title, responsibility, level, color in departments:
+            db.merge(Department(id=id, title=title, responsibility=responsibility, level=level, color=color))
+        nodes = [
+            {"id": "management", "x": 470, "y": 35},
+            {"id": "engineering", "x": 55, "y": 245},
+            {"id": "production", "x": 340, "y": 245},
+            {"id": "supply", "x": 625, "y": 245},
+            {"id": "finance", "x": 910, "y": 245},
+            {"id": "warehouse", "x": 625, "y": 465},
+        ]
+        edges = [
+            {"source": "management", "target": "supply", "label": "приоритеты"},
+            {"source": "engineering", "target": "production", "label": "спецификация"},
+            {"source": "production", "target": "supply", "label": "заявка"},
+            {"source": "supply", "target": "finance", "label": "согласование"},
+            {"source": "supply", "target": "warehouse", "label": "поставка"},
+        ]
+        if not db.get(CompanyDiagram, "main"):
+            db.add(CompanyDiagram(id="main", title="Как работает компания", nodes=nodes, edges=edges))
+        for user_id, joined_at, help_topics, consult in [
+            ("mgr-1", "2019-03-11", ["Приоритеты", "Согласование крупных закупок"], ["Бюджет", "Итоги адаптации"]),
+            ("mnt-1", "2021-06-07", ["Проверка поставщика", "Работа с заявкой"], ["Регламент закупок", "Учётная система"]),
+            ("mnt-2", "2022-10-17", ["Чертежи", "Подбор материалов"], ["Технические требования", "Замена материалов"]),
+            ("emp-1", "2026-12-01", ["Текущие заявки"], ["Закупки комплектующих"]),
+        ]:
+            db.merge(ColleagueProfile(user_id=user_id, joined_at=joined_at, can_help=help_topics, can_consult=consult))
+        for employee in [
+            User(id="emp-2", full_name="Елена Ким", role="employee", position_id="purchaser", mentor_id="mnt-1", contact_topics=["Поставки материалов"]),
+            User(id="emp-3", full_name="Илья Орлов", role="employee", position_id="engineer", mentor_id="mnt-2", contact_topics=["Спецификации"]),
+        ]:
+            if not db.get(User, employee.id):
+                db.add(employee)
+        db.flush()
+        for user_id, joined_at in [("emp-2", "2026-12-03"), ("emp-3", "2026-12-05")]:
+            db.merge(ColleagueProfile(user_id=user_id, joined_at=joined_at, can_help=[], can_consult=[]))
+
         material = Material(
             id="mat-purchasing-01",
             title="Регламент закупок комплектующих для модульных зданий «Примконструкт»",
@@ -256,6 +301,21 @@ def seed_all():
                 ],
                 max_attempts=3,
             ),
+            Task(
+                id="task-4",
+                block_id="blk-3",
+                task_type="single_choice",
+                competency_id="module_specification",
+                question="Какой утеплитель нужен для северной модульной столовой?",
+                payload={"options": [
+                    {"id": "a", "text": "100 мм, обычное покрытие"},
+                    {"id": "b", "text": "150 мм, пищевое покрытие"},
+                    {"id": "c", "text": "Без утеплителя"},
+                ]},
+                reference_answer={"selected": "b"},
+                criteria=["Учитывает климат и назначение здания"],
+                max_attempts=3,
+            ),
         ]
         for task in tasks:
             db.merge(task)
@@ -280,6 +340,10 @@ def seed_all():
                 EmployeeRoadmapStep(employee_id="emp-1", block_id="blk-4", order_index=4, is_blocking=False, status="locked"),
             ]
             db.add_all(steps)
+        if db.query(EmployeeRoadmapStep).filter_by(employee_id="emp-2").count() == 0:
+            db.add_all([EmployeeRoadmapStep(employee_id="emp-2", block_id=f"blk-{i}", order_index=i, is_blocking=i == 1, status="completed" if i == 1 else "available") for i in range(1, 5)])
+        if db.query(EmployeeRoadmapStep).filter_by(employee_id="emp-3").count() == 0:
+            db.add_all([EmployeeRoadmapStep(employee_id="emp-3", block_id=f"blk-{i}", order_index=i, is_blocking=i == 1, status="available" if i == 1 else "locked") for i in range(1, 4)])
 
         db.commit()
         print("Seed users and learning modules completed successfully.")

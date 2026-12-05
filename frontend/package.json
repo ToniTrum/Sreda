@@ -1,8 +1,9 @@
 {
   "name": "sreda",
+  "version":"1.0.0",
   "private": true,
   "type": "module",
-  "scripts": {"dev":"vite","build":"tsc --noEmit && vite build"},
+  "scripts": {"dev":"vite","build":"tsc -b && vite build", "typecheck":"tsc --noEmit"},
   "dependencies":{"react":"^19","react-dom":"^19","react-router-dom":"^7"},
   "devDependencies":{"vite":"^7","typescript":"^5","@types/react":"^19","@types/react-dom":"^19"}
 }
