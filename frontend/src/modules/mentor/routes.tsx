@@ -1,7 +1,6 @@
 import { TaskBuilder } from "./roadmap-builder/TaskBuilder";
 import { CompanyDiagramPage } from "./roadmap-builder/DiagramEditor";
 import { ServerReview } from "./review/ServerReview";
-import { ServerDirectory } from "./employees/ServerDirectory";
 import { DashboardPage } from "./dashboard/DashboardPage";
 import { Navigate, Route } from "react-router-dom";
 import { MentorLayout } from "./MentorLayout";
@@ -26,7 +25,7 @@ export const mentorRoutes = (
               <LibraryPage />
             ) : path === "review" ? (
               <ServerReview />
-            ) : path === "employees" ? <ServerDirectory /> : null
+            ) : null
           }
         />
       ),

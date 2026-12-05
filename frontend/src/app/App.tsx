@@ -1,3 +1,4 @@
+import { BrandMark, Feedback, Icon } from "../shared/ui";
 import { useEffect, useState } from "react";
 import { Context } from "./providers";
 import { navigate, readRoute, type Page } from "./employeeNavigation";
@@ -16,11 +17,11 @@ import Company from "../modules/employee/blueprint/Company";
 import Progress from "../modules/employee/progress/Progress";
 import Companion from "../modules/employee/companion/Companion";
 const labels: { page: Page; title: string; icon: string }[] = [
-  { page: "today", title: "Сегодня", icon: "☀" },
-  { page: "path", title: "Мой путь", icon: "◎" },
-  { page: "practice", title: "Практика", icon: "▣" },
-  { page: "company", title: "Компания", icon: "⌂" },
-  { page: "progress", title: "Мой прогресс", icon: "▥" },
+  { page: "today", title: "Сегодня", icon: "sun" },
+  { page: "path", title: "Мой путь", icon: "path" },
+  { page: "practice", title: "Практика", icon: "work" },
+  { page: "company", title: "Компания", icon: "company" },
+  { page: "progress", title: "Мой прогресс", icon: "progress" },
 ];
 export default function EmployeeWorkspace() {
   const [route, setRoute] = useState(readRoute());
@@ -110,12 +111,12 @@ export default function EmployeeWorkspace() {
         {help && <Companion close={() => setHelp(false)} />}
       </Context.Provider>
     ) : (
-      <div className="box">{error || "Загружаем данные…"}</div>
+      <Feedback tone={error ? "error" : "loading"}>{error || "Загружаем данные…"}</Feedback>
     );
   return (
     <div className="shell">
       <a href="#today" className="brand" aria-label="Среда — сегодня">
-        <span className="brand-mark">▦</span>среда.
+        <BrandMark />среда.
       </a>
       <header className="top">
         <div className="top-label">
@@ -127,7 +128,7 @@ export default function EmployeeWorkspace() {
         <div className="top-actions">
           <a href="/mentor">Кабинет администратора</a>
           <button className="tool" onClick={() => setHelp(true)}>
-            ◌ <span>Помощь</span>
+            <Icon name="help" /> <span>Помощь</span>
           </button>
           <button
             className="avatar"
@@ -156,7 +157,7 @@ export default function EmployeeWorkspace() {
                   : "")
               }
             >
-              <span className="nav-icon">{x.icon}</span>
+              <Icon name={x.icon} />
               {x.title}
             </a>
           ))}
@@ -175,7 +176,7 @@ export default function EmployeeWorkspace() {
             href={"#" + x.page}
             className={route.page === x.page ? "active" : ""}
           >
-            <span>{x.icon}</span>
+            <Icon name={x.icon} />
             {x.title}
           </a>
         ))}

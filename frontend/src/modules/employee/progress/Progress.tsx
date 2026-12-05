@@ -1,3 +1,4 @@
+import { Icon } from "../../../shared/ui";
 import { useEffect, useState } from "react";
 import { useApp } from "../../../app/providers";
 import { getReport } from "../../../shared/api/employeeWorkspace";
@@ -64,7 +65,7 @@ export default function Progress() {
                 <b>{s.module_title}</b>
                 <small>{s.block_title}</small>
               </span>
-              <span className="end">→</span>
+              <span className="end"><Icon name="next" /></span>
             </button>
           ))}
         </Card>

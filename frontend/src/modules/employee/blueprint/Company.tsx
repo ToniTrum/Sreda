@@ -1,3 +1,5 @@
+import { Icon } from "../../../shared/ui";
+import { TeamDirectory } from "../../../shared/ui/TeamDirectory";
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "../../../app/providers";
 import { navigate } from "../../../app/employeeNavigation";
@@ -22,7 +24,6 @@ export default function Company({ tab: requestedTab }: { tab?: string }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [zoom, setZoom] = useState(0.75);
   const [pan, setPan] = useState({ x: 20, y: 25 });
-  const [search, setSearch] = useState("");
   const [error, setError] = useState("");
   const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(
     null,
@@ -162,7 +163,7 @@ export default function Company({ tab: requestedTab }: { tab?: string }) {
                           markerHeight="7"
                           orient="auto-start-reverse"
                         >
-                          <path d="M0 0 L10 5 L0 10 Z" fill="#8b9488" />
+                          <path d="M0 0 L10 5 L0 10 Z" fill="var(--line-strong)" />
                         </marker>
                       </defs>
                       {diagram.edges.map((edge, i) => {
@@ -178,7 +179,7 @@ export default function Company({ tab: requestedTab }: { tab?: string }) {
                               y1={a.y + 68}
                               x2={b.x + 95}
                               y2={b.y + 68}
-                              stroke="#8b9488"
+                              stroke="var(--line-strong)"
                               strokeWidth="2"
                               markerEnd="url(#arrow)"
                             />
@@ -211,7 +212,7 @@ export default function Company({ tab: requestedTab }: { tab?: string }) {
                               });
                             }}
                           >
-                            <span className="node-icon">▦</span>
+                            <span className="node-icon"><Icon name="company" /></span>
                             <strong>{d.title}</strong>
                             <small>{d.level} уровень</small>
                           </button>
@@ -246,7 +247,7 @@ export default function Company({ tab: requestedTab }: { tab?: string }) {
                 </>
               ) : (
                 <>
-                  <span className="stamp lav">⌂</span>
+                  <span className="stamp lav"><Icon name="company" /></span>
                   <h2>Выбери отдел</h2>
                   <p>
                     Открой карточку, чтобы увидеть уровень ответственности и
@@ -264,71 +265,7 @@ export default function Company({ tab: requestedTab }: { tab?: string }) {
           {error && <Empty>{error}</Empty>}
         </>
       ) : tab === "team" ? (
-        <>
-          <label className="search-label">
-            Поиск по коллективу
-            <input
-              className="input"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Имя, отдел или тема консультации"
-            />
-          </label>
-          <div className="team-grid">
-            {colleagues
-              .filter((c) =>
-                [
-                  c.full_name,
-                  c.department,
-                  ...c.contact_topics,
-                  ...c.can_help,
-                  ...c.can_consult,
-                ]
-                  .join(" ")
-                  .toLowerCase()
-                  .includes(search.toLowerCase()),
-              )
-              .map((c) => (
-                <Card key={c.id} className="person-card">
-                  <div className="inline">
-                    <span className="person-avatar">
-                      {c.full_name
-                        .split(" ")
-                        .map((x) => x[0])
-                        .slice(0, 2)
-                        .join("")}
-                    </span>
-                    <div>
-                      <h2>{c.full_name}</h2>
-                      <p className="small">
-                        {c.position} · {c.department}
-                      </p>
-                    </div>
-                  </div>
-                  <p className="bodytext">{c.responsibilities}</p>
-                  <p>
-                    <b>Поможет:</b>{" "}
-                    {c.can_help.join(", ") ||
-                      c.contact_topics.join(", ") ||
-                      "Уточни у куратора"}
-                  </p>
-                  <p>
-                    <b>Проконсультирует:</b>{" "}
-                    {c.can_consult.join(", ") || "Темы пока не указаны"}
-                  </p>
-                  <p className="small">
-                    В компании с{" "}
-                    {c.joined_at
-                      ? new Date(c.joined_at + "T00:00:00").toLocaleDateString(
-                          "ru-RU",
-                          { month: "long", year: "numeric" },
-                        )
-                      : "дата не указана"}
-                  </p>
-                </Card>
-              ))}
-          </div>
-        </>
+        <TeamDirectory colleagues={colleagues} />
       ) : (
         <div className="frame stack">
           {materials.map((m) => (

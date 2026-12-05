@@ -1,7 +1,7 @@
 import { ServerPanel } from "./ServerPanel";
 import { useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { ic } from "../../shared/art";
+import { BrandMark, Heading, Icon } from "../../shared/ui";
 import { sections } from "./navigation";
 
 export function MentorLayout() {
@@ -25,7 +25,7 @@ export function MentorLayout() {
       className="navlink"
       to={path ? "/mentor/" + path : "/mentor"}
     >
-      <span dangerouslySetInnerHTML={{ __html: ic(icon) }} />
+      <Icon name={icon} />
       {name}
     </NavLink>
   ));
@@ -36,12 +36,7 @@ export function MentorLayout() {
       </a>
       <div className="shell">
         <Link className="brand" to="/mentor">
-          <svg viewBox="0 0 40 40" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M1 1h16v16H1zM23 1h16v9a7 7 0 0 1-7 7h-9zM1 23h16v9a7 7 0 0 1-7 7H1zM23 23h16v16H23z"
-            />
-          </svg>
+          <BrandMark />
           среда.
         </Link>
         <header className="top">
@@ -49,13 +44,14 @@ export function MentorLayout() {
             Пространство администратора <span>/</span>
             <b>{title}</b>
           </div>
+          <div className="top-actions">
           <Link to="/employee">Кабинет сотрудника</Link>
           <Link
             className="iconbutton"
             aria-label="Обращения"
             to="/mentor/support"
-            dangerouslySetInnerHTML={{ __html: ic("help") }}
-          />
+          ><Icon name="help" /></Link>
+          </div>
         </header>
         <aside className="rail">
           <nav aria-label="Разделы кабинета">{links}</nav>
@@ -63,10 +59,7 @@ export function MentorLayout() {
         </aside>
         <main id="main" className="main" tabIndex={-1}>
           <div className="page" key={pathname}>
-            <div className="heading">
-              <h1>{title}</h1>
-              <p className="sub">{description}</p>
-            </div>
+            <Heading title={title} subtitle={description} />
             {pathname.split("/")[2] && !pathname.split("/")[3] && (
               <ServerPanel section={pathname.split("/")[2] || ""} />
             )}

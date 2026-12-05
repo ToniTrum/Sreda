@@ -9,9 +9,7 @@ function CabinetStyles() {
   const employeeHome = useMatch("/employee");
   return (
     <style>
-      {employeeHome
-        ? employeeStyles
-        : mentorStyles}
+      {"@layer cabinet {" + (employeeHome ? employeeStyles : mentorStyles) + "}"}
     </style>
   );
 }

@@ -1,3 +1,4 @@
+import { Icon } from "../../../shared/ui";
 import { Penguin } from "../companion/Penguin";
 import { Heading, Card, Empty } from "../../../shared/ui";
 import { useApp } from "../../../app/providers";
@@ -65,7 +66,7 @@ export default function Dashboard({
         <Card title="План на день">
           <div className="space">
             <button className="row" onClick={() => navigate("path")}>
-              <span className="stamp lav">◎</span>
+              <span className="stamp lav"><Icon name="path" /></span>
               <span>
                 <b>Маршрут адаптации</b>
                 <small>
@@ -73,26 +74,26 @@ export default function Dashboard({
                   завершено
                 </small>
               </span>
-              <span className="end">→</span>
+              <span className="end"><Icon name="next" /></span>
             </button>
             {mentor && (
               <button
                 className="row"
                 onClick={() => navigate("company", "team")}
               >
-                <span className="stamp mint">◌</span>
+                <span className="stamp mint"><Icon name="person" /></span>
                 <span>
                   <b>{mentor.full_name}</b>
                   <small>Твой куратор</small>
                 </span>
-                <span className="end">→</span>
+                <span className="end"><Icon name="next" /></span>
               </button>
             )}
           </div>
         </Card>
         <Card className="yellow pinbox">
           <div>
-            <span className="tag">◌ Помощь рядом</span>
+            <span className="tag"><Icon name="help" /> Помощь рядом</span>
             <h2>Спросить Пига</h2>
             <p className="small">Вопросы о работе и регламенте.</p>
           </div>

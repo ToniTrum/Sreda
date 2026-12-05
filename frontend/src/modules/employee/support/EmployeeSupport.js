@@ -1,0 +1,14 @@
+import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { useSearchParams } from "react-router-dom";
+import { Action, Remote } from "../../../shared/Remote";
+import { users } from "../../../shared/api/practice";
+import { field, post, roadmap, tickets } from "../../../shared/api/platform";
+export function EmployeeSupport() {
+    const [params, set] = useSearchParams();
+    const id = params.get("employee") || "";
+    return _jsxs("main", { className: "main", children: [_jsx("h1", { children: "\u0412\u043E\u043F\u0440\u043E\u0441 \u043D\u0430\u0441\u0442\u0430\u0432\u043D\u0438\u043A\u0443" }), _jsx(Remote, { load: users, children: people => _jsxs("label", { children: ["\u0421\u043E\u0442\u0440\u0443\u0434\u043D\u0438\u043A", _jsxs("select", { value: id, onChange: event => set({ employee: event.target.value }), children: [_jsx("option", { value: "", children: "\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u0441\u043E\u0442\u0440\u0443\u0434\u043D\u0438\u043A\u0430" }), people.map(p => _jsx("option", { value: p.id, children: p.full_name }, p.id))] })] }) }), id && _jsx(Remote, { load: () => Promise.all([roadmap(id), tickets(id)]), children: ([route, questions], refresh) => _jsxs(_Fragment, { children: [_jsxs(Action, { label: "\u041E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C \u0432\u043E\u043F\u0440\u043E\u0441", save: async (data) => {
+                                await post("support-requests", { employee_id: id, block_id: data.get("block") || null,
+                                    question: [field(data, "question"), data.get("context")].filter(Boolean).join("\n\n") });
+                                refresh();
+                            }, children: [_jsxs("label", { children: ["\u0411\u043B\u043E\u043A", _jsxs("select", { name: "block", children: [_jsx("option", { value: "", children: "\u041E\u0431\u0449\u0438\u0439 \u0432\u043E\u043F\u0440\u043E\u0441" }), route.steps.map(s => _jsx("option", { value: s.block_id, children: s.block_title }, s.block_id))] })] }), _jsxs("label", { children: ["\u0412\u043E\u043F\u0440\u043E\u0441", _jsx("textarea", { name: "question", required: true })] }), _jsxs("label", { children: ["\u0418\u0441\u0442\u043E\u0447\u043D\u0438\u043A\u0438 \u0438 \u043F\u0440\u0435\u0434\u044B\u0434\u0443\u0449\u0438\u0435 \u043E\u0442\u0432\u0435\u0442\u044B \u043F\u043E\u043C\u043E\u0449\u043D\u0438\u043A\u0430", _jsx("textarea", { name: "context" })] })] }), _jsx("h2", { children: "\u041C\u043E\u0438 \u043E\u0431\u0440\u0430\u0449\u0435\u043D\u0438\u044F" }), !questions.length && _jsx("p", { children: "\u0412\u043E\u043F\u0440\u043E\u0441\u043E\u0432 \u043F\u043E\u043A\u0430 \u043D\u0435\u0442." }), questions.map(q => _jsxs("article", { children: [_jsx("h3", { children: q.question }), _jsxs("p", { children: [q.assignee_name, " \u00B7 ", q.answer || "Ожидает ответа"] })] }, q.id))] }) }, id)] });
+}

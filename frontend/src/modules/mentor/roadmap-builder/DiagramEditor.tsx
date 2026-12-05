@@ -1,3 +1,4 @@
+import { Icon } from "../../../shared/ui";
 import { useEffect, useRef, useState } from "react";
 import type { Department, Diagram } from "../../../shared/types";
 import { Remote } from "../../../shared/Remote";
@@ -168,7 +169,7 @@ function DiagramEditor({
                   markerHeight="7"
                   orient="auto-start-reverse"
                 >
-                  <path d="M0 0 L10 5 L0 10 Z" fill="#8b9488" />
+                  <path d="M0 0 L10 5 L0 10 Z" fill="var(--line-strong)" />
                 </marker>
               </defs>
               {edges.map((e, i) => {
@@ -181,7 +182,7 @@ function DiagramEditor({
                     y1={a.y + 68}
                     x2={b.x + 95}
                     y2={b.y + 68}
-                    stroke="#8b9488"
+                    stroke="var(--line-strong)"
                     strokeWidth="2"
                     markerEnd="url(#edit-arrow)"
                   />
@@ -230,7 +231,7 @@ function DiagramEditor({
                   }}
                   onPointerUp={() => (drag.current = null)}
                 >
-                  <span className="node-icon">▦</span>
+                  <span className="node-icon"><Icon name="company" /></span>
                   <strong>{d?.title || n.id}</strong>
                   <small>{d?.level} уровень</small>
                   <button

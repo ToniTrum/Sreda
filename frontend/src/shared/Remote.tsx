@@ -1,3 +1,4 @@
+import { Feedback } from "./ui";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 export function Remote<T>({
   load,
@@ -27,9 +28,9 @@ export function Remote<T>({
   return (
     <>
       {error ? (
-        <p role="alert">{error}</p>
+        <Feedback tone="error">{error}</Feedback>
       ) : value === undefined ? (
-        <p>Загрузка…</p>
+        <Feedback tone="loading">Загрузка…</Feedback>
       ) : (
         children(value, refresh)
       )}
@@ -47,7 +48,8 @@ export function Action({
 }) {
   const lock = useRef(false),
     [busy, wait] = useState(false),
-    [msg, set] = useState("");
+    [msg, set] = useState(""),
+    [failed, setFailed] = useState(false);
   return (
     <form
       onSubmit={async (e) => {
@@ -56,11 +58,13 @@ export function Action({
         lock.current = true;
         const d = new FormData(e.currentTarget);
         wait(true);
+        setFailed(false);
         set("");
         try {
           await save(d);
           set("Сохранено на сервере.");
         } catch (err) {
+          setFailed(true);
           set(err instanceof Error ? err.message : "Ошибка сохранения");
         } finally {
           wait(false);
@@ -72,7 +76,7 @@ export function Action({
         {children}
         <button className="primary">{label}</button>
       </fieldset>
-      <p role="status">{msg}</p>
+      <Feedback tone={failed ? "error" : busy ? "loading" : "success"}>{busy ? "Сохранение…" : msg}</Feedback>
     </form>
   );
 }

@@ -1,3 +1,5 @@
+import { TeamDirectory } from "../../shared/ui/TeamDirectory";
+import { getColleagues } from "../../shared/api/employeeWorkspace";
 import { blockTitle } from "../../shared/library";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -44,9 +46,11 @@ function Select({
 }
 function Directory() {
   return (
-    <Remote load={() => Promise.all([positions(), staff()])}>
+    <Remote load={() => Promise.all([positions(), getColleagues()])}>
       {([jobs, people], refresh) => (
         <>
+          <section className="box">
+          <h2>Команда</h2>
           <details>
             <summary>Добавить должность</summary>
             <Action
@@ -108,18 +112,14 @@ function Directory() {
               />
             </Action>
           </details>
-          {people
-            .filter((p) => p.role === "employee")
-            .map((p) => (
-              <article key={p.id}>
-                <Link className="row" to={card(p.id)}>
-                  {p.full_name} · карточка →
-                </Link>
-                <Link className="textlink" to={portal(p.id)}>
-                  Открыть кабинет сотрудника
-                </Link>
-              </article>
-            ))}
+          <button className="secondary" onClick={refresh}>Обновить список</button>
+          </section>
+          <TeamDirectory colleagues={people.filter(p => p.role === "employee")} actions={p => (
+            <div className="actions">
+              <Link className="textlink" to={card(p.id)}>Карточка сотрудника</Link>
+              <Link className="textlink" to={portal(p.id)}>Открыть кабинет сотрудника</Link>
+            </div>
+          )} />
         </>
       )}
     </Remote>
@@ -418,7 +418,6 @@ export function ServerPanel({ section }: { section: string }) {
   const views: Record<string, React.ReactNode> = {
     "": <Summary />,
     analytics: <Summary />,
-    employees: <Directory />,
     support: <Inbox />,
     roadmaps: <Builder />,
     library: (
@@ -434,13 +433,12 @@ export function ServerPanel({ section }: { section: string }) {
       </Remote>
     ),
   };
+  if (section === "employees") return <div className="stack"><Directory /></div>;
   return views[section] ? (
     <>
       <section className="box">
         <h2>
-          {section === "employees"
-            ? "Команда"
-            : section === "roadmaps"
+          {section === "roadmaps"
               ? "Маршрут по должности"
               : "Данные сервера"}
         </h2>
