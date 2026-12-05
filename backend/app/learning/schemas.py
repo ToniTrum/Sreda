@@ -19,6 +19,12 @@ class MaterialCreate(BaseModel):
 class MaterialOut(MaterialCreate):
     model_config = ConfigDict(from_attributes=True)
 
+class MediaItem(BaseModel):
+    type: Literal["image", "video"]
+    url: str
+    title: str = ""
+    caption: str = ""
+
 
 class BlockCreate(BaseModel):
     id: str
@@ -27,6 +33,7 @@ class BlockCreate(BaseModel):
     block_type: Literal["theory", "sandbox", "practice", "simulator"]
     theory_markdown: str = ""
     sandbox_config: dict[str, Any] | None = None
+    media_items: list[MediaItem] = []
     source_material_id: str | None = None
     source_section: str | None = None
 

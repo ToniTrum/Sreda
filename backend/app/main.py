@@ -16,6 +16,9 @@ from app.support.router import router as support_router
 from app.ai.router import router as ai_router
 from app.company import router as company_router
 
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -36,6 +39,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+UPLOAD_DIR = Path("uploads")
+UPLOAD_DIR.mkdir(exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 
 API_PREFIX = "/api/v1"
 app.include_router(users_router, prefix=API_PREFIX)
