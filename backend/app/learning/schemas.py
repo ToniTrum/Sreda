@@ -1,4 +1,5 @@
 from typing import Any, Literal
+from datetime import datetime
 from pydantic import BaseModel, ConfigDict
 
 
@@ -99,3 +100,71 @@ class EmployeeRoadmapOut(BaseModel):
     completed_steps: int
     progress_percent: int
     steps: list[EmployeeStepOut]
+
+
+class AiFeedbackOut(BaseModel):
+    score: int
+    passed: bool
+    summary: str
+    mistakes: list[str] = []
+    source_citation: str | None = None
+    recommended_block_id: str | None = None
+
+
+class AttemptSubmitIn(BaseModel):
+    employee_id: str
+    # Примеры:
+    # single_choice -> {"selected": "b"}
+    # sequence      -> {"order": ["step_spec", "step_kp", "step_cert", "step_pay"]}
+    # case          -> {"selected": "sup_b", "text": "Выбираю СеверСтрой, т.к. ..."}
+    user_answer: dict[str, Any]
+
+
+class AttemptOut(BaseModel):
+    id: int
+    employee_id: str
+    task_id: str
+    attempt_number: int
+    user_answer: dict[str, Any]
+    score: int
+    passed: bool
+    ai_feedback: dict[str, Any]
+    recommended_block_id: str | None = None
+    manager_verified: bool
+    manager_comment: str | None = None
+    attempts_left: int = 0
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class CompleteBlockIn(BaseModel):
+    employee_id: str
+
+
+class ManagerVerifyIn(BaseModel):
+    score: int
+    passed: bool
+    comment: str | None = None
+
+
+class CompetencyStatOut(BaseModel):
+    competency_id: str
+    best_score: int
+    attempts_count: int
+    status: Literal["not_started", "needs_practice", "mastered"]
+
+
+class EmployeeReportOut(BaseModel):
+    employee_id: str
+    full_name: str
+    position_id: str | None
+    readiness_verdict: str
+    readiness_comment: str | None
+    progress_percent: int
+    completed_steps: int
+    total_steps: int
+    total_attempts: int
+    competencies: list[CompetencyStatOut]
+    weak_tasks: list[str]
+    attempts: list[AttemptOut]
