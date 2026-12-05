@@ -10,9 +10,11 @@ from app.ai.schemas import (
     GeneratedTaskDraft,
     ProblemBlockStat,
     TrainingAnalyticsOut,
+    CheckRoadmapOut
 )
-from app.learning.models import Attempt, LearningBlock, Material, Task
+from app.learning.models import Attempt, LearningBlock, Material, Task, PositionRoadmapItem
 from app.support.models import SupportRequest
+from app.users.models import Position
 
 
 # =====================================================================
@@ -425,4 +427,102 @@ def analyze_training_quality(db: Session) -> TrainingAnalyticsOut:
         frequent_questions=frequent_questions,
         ai_recommendations=recommendations,
         used_llm=used_llm,
+    )
+
+
+# =====================================================================
+# 5. ИИ-ПРОВЕРКА ПОЛНОТЫ МАРШРУТА ДОЛЖНОСТИ
+# =====================================================================
+
+def check_roadmap_completeness(
+    db: Session, position_id: str, material_id: str | None = None
+) -> CheckRoadmapOut:
+    position = db.get(Position, position_id)
+    if not position:
+        raise HTTPException(status_code=404, detail="Должность не найдена")
+
+    rows = (
+        db.query(PositionRoadmapItem, LearningBlock)
+        .join(LearningBlock, PositionRoadmapItem.block_id == LearningBlock.id)
+        .filter(PositionRoadmapItem.position_id == position_id)
+        .order_by(PositionRoadmapItem.order_index)
+        .all()
+    )
+    roadmap_blocks = [blk for _, blk in rows]
+
+    if material_id:
+        mat = db.get(Material, material_id)
+        if not mat:
+            raise HTTPException(status_code=404, detail="Материал не найден")
+        materials = [mat]
+    else:
+        materials = db.query(Material).all()
+
+    all_sections: list[dict] = []
+    for mat in materials:
+        for sec in (mat.sections or []):
+            all_sections.append(
+                {
+                    "material": mat.title,
+                    "title": sec.get("title", "Без названия"),
+                    "text": sec.get("text", "")[:400],
+                }
+            )
+
+    roadmap_summary = [
+        {
+            "title": b.title,
+            "module": b.module_title,
+            "type": b.block_type,
+            "source_section": b.source_section,
+            "excerpt": b.theory_markdown[:300],
+        }
+        for b in roadmap_blocks
+    ]
+
+    system_prompt = (
+        "Ты — методист-аудитор корпоративного обучения. Сравни текущий маршрут адаптации должности "
+        "с разделами корпоративной базы знаний и оцени, все ли важные темы покрыты обучением.\n"
+        "Верни ТОЛЬКО валидный JSON:\n"
+        '{"coverage_score": int (0..100), '
+        '"covered_topics": ["покрытая тема 1", ...], '
+        '"missing_topics": ["пропущенная важная тема 1", ...], '
+        '"recommendations": ["конкретный совет руководителю 1", ...]}'
+    )
+    user_prompt = (
+        f"ДОЛЖНОСТЬ: {position.title} ({position.responsibilities})\n\n"
+        f"РАЗДЕЛЫ БАЗЫ ЗНАНИЙ:\n{all_sections}\n\n"
+        f"ТЕКУЩИЙ МАРШРУТ ОБУЧЕНИЯ:\n{roadmap_summary}"
+    )
+
+    result = call_llm_json(system_prompt, user_prompt, temperature=0.2)
+    if result and "coverage_score" in result:
+        return CheckRoadmapOut(
+            position_id=position_id,
+            coverage_score=max(0, min(100, int(result["coverage_score"]))),
+            covered_topics=[str(t) for t in result.get("covered_topics", [])],
+            missing_topics=[str(t) for t in result.get("missing_topics", [])],
+            recommendations=[str(r) for r in result.get("recommendations", [])],
+            used_llm=True,
+        )
+
+    covered_titles = {b.source_section for b in roadmap_blocks if b.source_section}
+    covered = [s["title"] for s in all_sections if s["title"] in covered_titles]
+    missing = [s["title"] for s in all_sections if s["title"] not in covered_titles]
+    total = len(all_sections)
+    score = round((len(covered) / total) * 100) if total else 100
+
+    recs = (
+        [f"Добавьте учебный блок по пропущенному разделу: «{m}»." for m in missing[:3]]
+        if missing
+        else ["Все разделы базы знаний отражены в маршруте адаптации."]
+    )
+
+    return CheckRoadmapOut(
+        position_id=position_id,
+        coverage_score=score,
+        covered_topics=covered,
+        missing_topics=missing,
+        recommendations=recs,
+        used_llm=False,
     )

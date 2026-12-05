@@ -33,12 +33,20 @@ from app.learning.schemas import (
     CompleteBlockIn,
     EmployeeReportOut,
     ManagerVerifyIn,
+    BlockManageOut, 
+    BlockUpdate, 
+    ManagerOverviewOut, 
+    PositionRoadmapItemOut, 
+    TaskUpdate
 )
 from app.learning.service import (
     build_employee_report,
     check_and_complete_block,
     submit_task_attempt,
     verify_attempt_by_manager,
+    build_manager_overview,
+    delete_block_safely, 
+    delete_task_safely
 )
 from app.learning.parser import parse_document_upload
 from app.users.models import Position, User
@@ -339,3 +347,85 @@ def upload_material_file(
     db.commit()
     db.refresh(material)
     return material
+
+
+@router.get("/blocks/{block_id}/manage", response_model=BlockManageOut)
+def get_block_for_manager(block_id: str, db: Session = Depends(get_db)):
+    block = db.get(LearningBlock, block_id)
+    if not block:
+        raise HTTPException(status_code=404, detail="Учебный блок не найден")
+    tasks = db.query(Task).filter(Task.block_id == block_id).all()
+    return BlockManageOut(
+        **BlockOut.model_validate(block).model_dump(),
+        tasks=[TaskManagerOut.model_validate(t) for t in tasks],
+    )
+
+
+@router.patch("/blocks/{block_id}", response_model=BlockOut)
+def update_block(block_id: str, payload: BlockUpdate, db: Session = Depends(get_db)):
+    block = db.get(LearningBlock, block_id)
+    if not block:
+        raise HTTPException(status_code=404, detail="Учебный блок не найден")
+
+    updates = payload.model_dump(exclude_unset=True)
+    for field, value in updates.items():
+        setattr(block, field, value)
+
+    db.commit()
+    db.refresh(block)
+    return block
+
+
+@router.delete("/blocks/{block_id}", status_code=204)
+def delete_block(block_id: str, db: Session = Depends(get_db)):
+    delete_block_safely(db=db, block_id=block_id)
+
+
+@router.patch("/tasks/{task_id}", response_model=TaskManagerOut)
+def update_task(task_id: str, payload: TaskUpdate, db: Session = Depends(get_db)):
+    task = db.get(Task, task_id)
+    if not task:
+        raise HTTPException(status_code=404, detail="Задание не найдено")
+
+    updates = payload.model_dump(exclude_unset=True)
+    for field, value in updates.items():
+        setattr(task, field, value)
+
+    db.commit()
+    db.refresh(task)
+    return task
+
+
+@router.delete("/tasks/{task_id}", status_code=204)
+def delete_task(task_id: str, db: Session = Depends(get_db)):
+    delete_task_safely(db=db, task_id=task_id)
+
+
+@router.get("/positions/{position_id}/roadmap", response_model=list[PositionRoadmapItemOut])
+def get_position_roadmap(position_id: str, db: Session = Depends(get_db)):
+    if not db.get(Position, position_id):
+        raise HTTPException(status_code=404, detail="Должность не найдена")
+
+    rows = (
+        db.query(PositionRoadmapItem, LearningBlock)
+        .join(LearningBlock, PositionRoadmapItem.block_id == LearningBlock.id)
+        .filter(PositionRoadmapItem.position_id == position_id)
+        .order_by(PositionRoadmapItem.order_index)
+        .all()
+    )
+    return [
+        PositionRoadmapItemOut(
+            block_id=block.id,
+            module_title=block.module_title,
+            block_title=block.title,
+            block_type=block.block_type,
+            order_index=item.order_index,
+            is_blocking=item.is_blocking,
+        )
+        for item, block in rows
+    ]
+
+
+@router.get("/manager/overview", response_model=ManagerOverviewOut)
+def get_manager_overview(db: Session = Depends(get_db)):
+    return build_manager_overview(db=db)

@@ -175,3 +175,61 @@ class EmployeeReportOut(BaseModel):
     competencies: list[CompetencyStatOut]
     weak_tasks: list[str]
     attempts: list[AttemptOut]
+
+
+class BlockUpdate(BaseModel):
+    module_title: str | None = None
+    title: str | None = None
+    block_type: Literal["theory", "sandbox", "practice", "simulator"] | None = None
+    theory_markdown: str | None = None
+    sandbox_config: dict[str, Any] | None = None
+    media_items: list[MediaItem] | None = None
+    source_material_id: str | None = None
+    source_section: str | None = None
+
+
+class TaskUpdate(BaseModel):
+    task_type: Literal["single_choice", "sequence", "case", "oral_exam"] | None = None
+    competency_id: str | None = None
+    question: str | None = None
+    payload: dict[str, Any] | None = None
+    reference_answer: dict[str, Any] | None = None
+    criteria: list[str] | None = None
+    max_attempts: int | None = None
+
+
+class BlockManageOut(BlockOut):
+    """Полная карточка блока для конструктора руководителя (включая эталоны заданий)."""
+    tasks: list[TaskManagerOut] = []
+
+
+class PositionRoadmapItemOut(BaseModel):
+    block_id: str
+    module_title: str
+    block_title: str
+    block_type: str
+    order_index: int
+    is_blocking: bool
+
+
+class EmployeeSummaryOut(BaseModel):
+    employee_id: str
+    full_name: str
+    position_id: str | None
+    progress_percent: int
+    completed_steps: int
+    total_steps: int
+    failed_attempts: int
+    unverified_attempts: int
+    open_support_requests: int
+    needs_help: bool
+    readiness_verdict: str
+
+
+class ManagerOverviewOut(BaseModel):
+    total_employees: int
+    needs_help_count: int
+    ready_count: int
+    open_support_requests: int
+    pending_verifications: int
+    employees: list[EmployeeSummaryOut]

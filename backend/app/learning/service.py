@@ -2,9 +2,11 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.ai.service import evaluate_open_answer
-from app.learning.models import Attempt, EmployeeRoadmapStep, LearningBlock, Task
-from app.learning.schemas import AttemptOut, CompetencyStatOut, EmployeeReportOut
+from app.ai.models import ExamSession
+from app.learning.models import Attempt, EmployeeRoadmapStep, LearningBlock, Task, PositionRoadmapItem
+from app.learning.schemas import AttemptOut, CompetencyStatOut, EmployeeReportOut, EmployeeSummaryOut, ManagerOverviewOut
 from app.users.models import User
+from app.support.models import SupportRequest
 
 
 def sync_roadmap_locks(db: Session, employee_id: str) -> None:
@@ -246,4 +248,115 @@ def build_employee_report(db: Session, employee_id: str) -> EmployeeReportOut:
         competencies=competencies,
         weak_tasks=sorted(failed_task_ids),
         attempts=attempt_outs,
+    )
+
+
+def delete_task_safely(db: Session, task_id: str) -> None:
+    task = db.get(Task, task_id)
+    if not task:
+        raise HTTPException(status_code=404, detail="Задание не найдено")
+
+    db.query(ExamSession).filter(ExamSession.task_id == task_id).delete()
+    db.query(Attempt).filter(Attempt.task_id == task_id).delete()
+    db.delete(task)
+    db.commit()
+
+
+def delete_block_safely(db: Session, block_id: str) -> None:
+    block = db.get(LearningBlock, block_id)
+    if not block:
+        raise HTTPException(status_code=404, detail="Учебный блок не найден")
+
+    db.query(SupportRequest).filter(SupportRequest.block_id == block_id).update(
+        {SupportRequest.block_id: None}
+    )
+    db.query(Attempt).filter(Attempt.recommended_block_id == block_id).update(
+        {Attempt.recommended_block_id: None}
+    )
+
+    task_ids = [t.id for t in db.query(Task).filter(Task.block_id == block_id).all()]
+    if task_ids:
+        db.query(ExamSession).filter(ExamSession.task_id.in_(task_ids)).delete(
+            synchronize_session=False
+        )
+        db.query(Attempt).filter(Attempt.task_id.in_(task_ids)).delete(
+            synchronize_session=False
+        )
+        db.query(Task).filter(Task.id.in_(task_ids)).delete(synchronize_session=False)
+
+    db.query(PositionRoadmapItem).filter(
+        PositionRoadmapItem.block_id == block_id
+    ).delete()
+    db.query(EmployeeRoadmapStep).filter(
+        EmployeeRoadmapStep.block_id == block_id
+    ).delete()
+
+    db.delete(block)
+    db.commit()
+
+
+def build_manager_overview(db: Session) -> ManagerOverviewOut:
+    employees = db.query(User).filter(User.role == "employee").all()
+    summaries: list[EmployeeSummaryOut] = []
+
+    total_open_tickets = 0
+    total_pending_verifications = 0
+
+    for emp in employees:
+        steps = (
+            db.query(EmployeeRoadmapStep)
+            .filter(EmployeeRoadmapStep.employee_id == emp.id)
+            .all()
+        )
+        total_steps = len(steps)
+        completed_steps = sum(1 for s in steps if s.status == "completed")
+        progress = round((completed_steps / total_steps) * 100) if total_steps else 0
+
+        attempts = db.query(Attempt).filter(Attempt.employee_id == emp.id).all()
+        failed_attempts = sum(1 for a in attempts if not a.passed)
+        unverified_attempts = sum(
+            1 for a in attempts if a.passed and not a.manager_verified
+        )
+
+        open_tickets = (
+            db.query(SupportRequest)
+            .filter(
+                SupportRequest.employee_id == emp.id,
+                SupportRequest.status == "open",
+            )
+            .count()
+        )
+
+        needs_help = (
+            open_tickets > 0
+            or failed_attempts >= 2
+            or emp.readiness_verdict in ("extra_practice", "mentor_needed")
+        )
+
+        total_open_tickets += open_tickets
+        total_pending_verifications += unverified_attempts
+
+        summaries.append(
+            EmployeeSummaryOut(
+                employee_id=emp.id,
+                full_name=emp.full_name,
+                position_id=emp.position_id,
+                progress_percent=progress,
+                completed_steps=completed_steps,
+                total_steps=total_steps,
+                failed_attempts=failed_attempts,
+                unverified_attempts=unverified_attempts,
+                open_support_requests=open_tickets,
+                needs_help=needs_help,
+                readiness_verdict=emp.readiness_verdict,
+            )
+        )
+
+    return ManagerOverviewOut(
+        total_employees=len(summaries),
+        needs_help_count=sum(1 for s in summaries if s.needs_help),
+        ready_count=sum(1 for s in summaries if s.readiness_verdict == "ready"),
+        open_support_requests=total_open_tickets,
+        pending_verifications=total_pending_verifications,
+        employees=summaries,
     )
