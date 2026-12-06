@@ -39,8 +39,9 @@ jobs:
           POSTGRES_DB: test
           DATABASE_URL: sqlite:///./ci-test.sqlite
         run: |
-          pip install -r requirements.txt httpx
+          pip install -r requirements.txt httpx pytest
           python -m compileall -q app
+          python -m pytest tests/test_ai_workflows.py -q
           python -m app.seed
           python -c "import runpy; runpy.run_path('tests/test_seed_api.py')['test_employee_flow']()"
 

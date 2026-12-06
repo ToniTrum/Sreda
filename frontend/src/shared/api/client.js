@@ -5,12 +5,12 @@ export class ApiError extends Error {
         this.status = status;
     }
 }
-export async function request(path, { json, form, ...options } = {}) {
+export async function request(path, { json, form, timeoutMs, ...options } = {}) {
     const headers = new Headers(options.headers);
     headers.set("Accept", "application/json");
     if (json !== undefined)
         headers.set("Content-Type", "application/json");
-    const timeout = AbortSignal.timeout(form ? 300000 : 15000);
+    const timeout = AbortSignal.timeout(timeoutMs ?? (form ? 300000 : /^\/?(ai\/|tasks\/[^/]+\/submit)/.test(path) ? 150000 : 15000));
     const signal = options.signal
         ? AbortSignal.any([timeout, options.signal])
         : timeout;
@@ -44,7 +44,7 @@ export async function request(path, { json, form, ...options } = {}) {
                         .filter(Boolean)
                         .join(", ")
                     : "";
-            throw new ApiError((response.status >= 500
+            throw new ApiError((response.status >= 500 && !reason
                 ? "Сервис недоступен или произошла ошибка сервера."
                 : reason || "Запрос отклонён.") +
                 " (HTTP " +

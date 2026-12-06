@@ -7,6 +7,7 @@ from app.ai.schemas import (
     ChatResponseOut,
     GenerateBlocksIn,
     GenerateBlocksOut,
+    PublishBlocksIn,
     TrainingAnalyticsOut,
     OralExamAnswerIn,
     OralExamStartIn, 
@@ -42,7 +43,14 @@ def generate_blocks(payload: GenerateBlocksIn, db: Session = Depends(get_db)):
         material_id=payload.material_id,
         max_blocks=payload.max_blocks,
         save_to_db=payload.save_to_db,
+        instructions=payload.instructions,
     )
+
+
+@router.post("/publish-blocks", response_model=GenerateBlocksOut)
+def publish_blocks(payload: PublishBlocksIn, db: Session = Depends(get_db)):
+    from app.ai.generation import publish_generated_blocks
+    return publish_generated_blocks(db, payload)
 
 
 @router.get("/analytics", response_model=TrainingAnalyticsOut)
@@ -69,6 +77,7 @@ def oral_exam_answer(
         db=db,
         session_id=session_id,
         answer_text=payload.answer_text,
+        expected_turn=payload.expected_turn,
     )
 
 

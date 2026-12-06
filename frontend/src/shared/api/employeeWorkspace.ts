@@ -50,6 +50,7 @@ export const submitTask = (
     {
       method: "POST",
       json: { employee_id: employeeId, user_answer: userAnswer },
+      timeoutMs: 150000,
     },
   );
 export const createSupport = (

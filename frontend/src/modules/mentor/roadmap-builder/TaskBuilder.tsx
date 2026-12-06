@@ -1,3 +1,4 @@
+import { AIGenerator } from "../library/AIGenerator";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Action, Remote } from "../../../shared/Remote";
@@ -55,9 +56,9 @@ export function TaskBuilder() {
     setVersion(v => v + 1);
   }
 
-  return <section className="box">
+  return <><AIGenerator onPublished={()=>setVersion(v=>v+1)} /><section className="box">
     <p>Выберите учебный блок. Задание появится в «Моём пути» у сотрудников, которым назначен этот блок.</p>
-    <Remote load={blocks}>{list => list.length ? <Action key={version} label="Опубликовать задание" save={publish}>
+    <Remote key={version} load={blocks}>{list => list.length ? <Action key={version} label="Опубликовать задание" save={publish}>
       <label>Учебный блок<select className="input" name="block" required value={blockId} onChange={e => setBlockId(e.target.value)}>
         <option value="" disabled>Выберите блок</option>
         {list.map(b => <option key={b.id} value={b.id}>{b.module_title} · {b.title}</option>)}
@@ -98,5 +99,5 @@ export function TaskBuilder() {
     </Action> : <p>Сначала создайте учебный блок в библиотеке.</p>}</Remote>
     {published && <p role="status">Опубликовано задание «{published}».</p>}
     <Link to="/mentor/review">История ответов и проверок →</Link>
-  </section>;
+  </section></>;
 }

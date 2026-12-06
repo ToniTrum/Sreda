@@ -70,7 +70,7 @@ def check_and_complete_block(db: Session, employee_id: str, block_id: str) -> No
 def submit_task_attempt(
     db: Session, employee_id: str, task_id: str, user_answer: dict
 ) -> AttemptOut:
-    employee = db.get(User, employee_id)
+    employee = db.query(User).filter(User.id == employee_id).with_for_update().first()
     if not employee:
         raise HTTPException(status_code=404, detail="Сотрудник не найден")
 
@@ -101,6 +101,11 @@ def submit_task_attempt(
         )
 
     block = db.get(LearningBlock, task.block_id)
+
+    if task.task_type in ("case", "oral_exam") and not str(user_answer.get("text", "")).strip():
+        raise HTTPException(422, "Напишите ответ")
+    if len(str(user_answer.get("text", ""))) > 8000:
+        raise HTTPException(422, "Ответ длиннее 8000 символов")
 
     if task.task_type in ("single_choice", "sequence"):
         is_correct = user_answer == task.reference_answer

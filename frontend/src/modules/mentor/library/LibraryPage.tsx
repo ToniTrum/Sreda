@@ -1,3 +1,4 @@
+import { AIGenerator } from "./AIGenerator";
 import { request } from "../../../shared/api/client";
 import type { MediaItem } from "../../../shared/library";
 import { useRef, useState } from "react";
@@ -18,7 +19,7 @@ export function LibraryPage() {
   const [draft, setDraft] = useState<Material>();
   const [legacy] = useState(() => { try { return list(); } catch { return []; } });
   const [message, setMessage] = useState("");
-  return <section className="box">
+  return <><AIGenerator /><section className="box">
     <h2>Добавить учебный материал</h2>
     <p>Разделите текст на блоки пустыми строками. Выбранные здесь файлы появятся в первом блоке.</p>
     <form onSubmit={event => {
@@ -66,5 +67,5 @@ export function LibraryPage() {
       <Action label="Перенести текст и блоки в базу" save={async () => { await publish(m); window.location.reload(); }}>
         <p>Будут опубликованы все блоки этого материала.</p>
       </Action></details>)}
-  </section>;
+  </section></>;
 }

@@ -31,12 +31,12 @@ export type Attempt = {
   employee_id: string;
   attempt_number: number;
   created_at: string;
-  user_answer: { selected?: string; text?: string };
+  user_answer: { selected?: string; text?: string; transcript?: {role:string;text:string}[] };
   score: number;
   passed: boolean;
   manager_verified: boolean;
   manager_comment?: string;
-  ai_feedback: { passed?: boolean; summary?: string; score?: number; mistakes?: string[] };
+  ai_feedback: { passed?: boolean; summary?: string; score?: number; mistakes?: string[]; study_recommendations?: string[] };
 };
 export const enc = encodeURIComponent;
 const post = <T>(path: string, json: unknown) =>

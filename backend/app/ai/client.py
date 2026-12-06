@@ -38,6 +38,7 @@ def call_llm_json(
         api_key=settings.LLM_API_KEY,
         base_url=settings.LLM_BASE_URL,
         timeout=60.0,
+        max_retries=0,
         default_headers={
             "HTTP-Referer": "http://localhost:8000",
             "X-Title": "Sreda LMS Hackathon",
@@ -65,7 +66,8 @@ def call_llm_json(
             )
 
         content = response.choices[0].message.content or ""
-        return _extract_json(content)
+        result = _extract_json(content)
+        return result if isinstance(result, dict) else None
     except Exception as exc:
-        print(f"[AI Warning] LLM call failed, switching to fallback: {exc}")
+        print(f"[AI Warning] LLM call failed: {type(exc).__name__}")
         return None

@@ -1,3 +1,4 @@
+import { ExamForm } from "./ExamForm";
 import { Icon } from "../../../shared/ui";
 import { BlockMedia } from "../../../shared/BlockMedia";
 import Markdown from "react-markdown";
@@ -111,7 +112,7 @@ export default function Learning({ blockId }: { blockId?: string }) {
             <p className="small">Источник: {block.source_section}</p>
           )}
         </Card>
-        {block.tasks.map(task => <TaskForm key={user.id + "/" + task.id} task={task} />)}
+        {block.tasks.map(task => task.task_type === "oral_exam" ? <ExamForm key={user.id + "/" + task.id} task={task} /> : <TaskForm key={user.id + "/" + task.id} task={task} />)}
         {!block.tasks.length && (step.status === "completed" ? <p>Блок пройден.</p> :
           <button className="primary" onClick={async () => {
             try { await completeBlock(block.id, user.id); await refresh(); }
@@ -128,6 +129,7 @@ function TaskForm({ task }: { task: Task }) {
   const [answer, setAnswer] = useState("");
   const [order, setOrder] = useState<string[]>(() => ((task.payload.items || []) as { id: string }[]).map(item => item.id));
   const [text, setText] = useState("");
+  const [dragged,setDragged] = useState<string | null>(null);
   const [result, setResult] = useState<Record<string, unknown> | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -169,7 +171,7 @@ function TaskForm({ task }: { task: Task }) {
   const feedback = result?.ai_feedback as Record<string, unknown> | undefined;
   return (
   <Card title={task.question}>
-    {task.task_type === "single_choice" && (
+    {(task.task_type === "single_choice" || (task.task_type === "case" && options.length > 0)) && (
       <div className="space">
         {options.map((o) => (
           <label className="choice" key={o.id}>
@@ -185,16 +187,16 @@ function TaskForm({ task }: { task: Task }) {
       </div>
     )}
     {task.task_type === "sequence" && (
-      <div className="space">
+      <div className="space"><p className="small">Расставьте шаги по порядку: перетащите их или используйте стрелки.</p>
         {order.map((id, i) => (
-          <div className="row" key={id}>
+          <div className="row" key={id} draggable={!busy} onDragStart={()=>setDragged(id)} onDragOver={e=>e.preventDefault()} onDragEnd={()=>setDragged(null)} onDrop={e=>{e.preventDefault();if(busy || !dragged || dragged===id)return;setOrder(old=>{const next=old.filter(x=>x!==dragged);next.splice(next.indexOf(id),0,dragged);return next;});setDragged(null);}}>
             <b>
               {i + 1}. {items.find((x) => x.id === id)?.text}
             </b>
             <span className="end">
               <button
                 className="quiet"
-                disabled={!i}
+                disabled={busy || !i}
                 onClick={() =>
                   setOrder((a) => {
                     const b = [...a];
@@ -207,7 +209,7 @@ function TaskForm({ task }: { task: Task }) {
               </button>
               <button
                 className="quiet"
-                disabled={i === order.length - 1}
+                disabled={busy || i === order.length - 1}
                 onClick={() =>
                   setOrder((a) => {
                     const b = [...a];
@@ -225,6 +227,7 @@ function TaskForm({ task }: { task: Task }) {
     )}
     {task.task_type === "case" && (
       <>
+        {typeof task.payload.hint === "string" && <p>{task.payload.hint}</p>}
         <div className="suppliers space">
           {suppliers.map((s) => (
             <label className="choice" key={s.id}>
@@ -249,6 +252,7 @@ function TaskForm({ task }: { task: Task }) {
           <textarea
             className="input"
             rows={4}
+            maxLength={8000}
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Объясни свой выбор"
@@ -264,7 +268,7 @@ function TaskForm({ task }: { task: Task }) {
     <div className="actions">
       <button
         className="primary"
-        disabled={busy || (needsText ? !text.trim() : task.task_type !== "sequence" && !answer)}
+        disabled={busy || (needsText ? !text.trim() : task.task_type === "case" ? !text.trim() || ((suppliers.length > 0 || options.length > 0) && !answer) : task.task_type !== "sequence" && !answer)}
         onClick={submit}
       >
         {busy ? "Проверяем…" : "Отправить ответ"}

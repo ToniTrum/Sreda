@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 from fastapi import HTTPException, UploadFile
 from pypdf import PdfReader
+from app.learning.ocr import recognize_pdf_pages
 
 ALLOWED_DOC_EXTS = {".pdf", ".txt", ".md"}
 HEADING_RE = re.compile(
@@ -74,7 +75,9 @@ def parse_document_upload(file: UploadFile) -> tuple[str, list[dict]]:
             detail=f"Неподдерживаемый формат '{ext}'. Разрешены: {', '.join(sorted(ALLOWED_DOC_EXTS))}",
         )
 
-    raw_bytes = file.file.read()
+    raw_bytes = file.file.read(10 * 1024 * 1024 + 1)
+    if len(raw_bytes) > 10 * 1024 * 1024:
+        raise HTTPException(413, "Документ больше 10 МБ")
     if not raw_bytes:
         raise HTTPException(status_code=400, detail="Загруженный файл пуст")
 
@@ -83,11 +86,23 @@ def parse_document_upload(file: UploadFile) -> tuple[str, list[dict]]:
     if ext == ".pdf":
         try:
             reader = PdfReader(io.BytesIO(raw_bytes))
+            if len(reader.pages) > 40:
+                raise HTTPException(422, "PDF больше 40 страниц. Разделите его на несколько файлов.")
+        except HTTPException:
+            raise
         except Exception as exc:
             raise HTTPException(status_code=400, detail=f"Не удалось прочитать PDF: {exc}")
 
-        extracted_pages = [_clean_text(page.extract_text() or "") for page in reader.pages]
-        pages = [p for p in extracted_pages if p]
+        try:
+            extracted_pages = [_clean_text(page.extract_text() or "") for page in reader.pages]
+        except Exception:
+            raise HTTPException(400, "Не удалось извлечь текст PDF. Проверьте, что файл не защищён паролем.")
+        missing = [i + 1 for i, text in enumerate(extracted_pages) if len(text.strip()) < 30 and reader.pages[i].images]
+        if missing:
+            recognized = recognize_pdf_pages(raw_bytes, missing)
+            for number, text in recognized.items():
+                extracted_pages[number - 1] = _clean_text(text)
+        pages = extracted_pages
         raw_text = _clean_text("\n\n".join(pages))
     else:
         try:
@@ -101,5 +116,9 @@ def parse_document_upload(file: UploadFile) -> tuple[str, list[dict]]:
             detail="Не удалось извлечь текст из файла. Возможно, это скан (картинка) без текстового слоя.",
         )
 
-    sections = _split_into_sections(raw_text, pages=pages)
+    if pages is not None:
+        sections = [{"id": f"page-{i}", "title": f"Страница {i}", "text": text} for i, text in enumerate(pages, 1) if text.strip()]
+        raw_text = "\n\n".join(f"[{s['title']}]\n{s['text']}" for s in sections)
+    else:
+        sections = _split_into_sections(raw_text)
     return raw_text, sections

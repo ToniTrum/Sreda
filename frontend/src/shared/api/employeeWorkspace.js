@@ -18,6 +18,7 @@ export const getReport = (id) => request("/employees/" + encodeURIComponent(id) 
 export const submitTask = (taskId, employeeId, userAnswer) => request("/tasks/" + encodeURIComponent(taskId) + "/submit", {
     method: "POST",
     json: { employee_id: employeeId, user_answer: userAnswer },
+    timeoutMs: 150000,
 });
 export const createSupport = (employeeId, question, blockId) => request("/support-requests", {
     method: "POST",

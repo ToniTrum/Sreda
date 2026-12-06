@@ -50,14 +50,16 @@ export function ServerReview() {
                       {a.user_answer.selected && <p>Выбор · {offer?.name ?? task?.payload.options?.find(o => o.id === a.user_answer.selected)?.text ?? a.user_answer.selected}</p>}
                       <p>
                         Обоснование ·{" "}
-                        {a.user_answer.text ?? JSON.stringify(a.user_answer)}
+                        {a.user_answer.text ?? (a.user_answer.transcript ? "Диалог экзамена ниже" : JSON.stringify(a.user_answer))}
                       </p>
+                      {a.user_answer.transcript?.map((message,i)=><div className="hint" key={i}><b>{message.role === "assistant" ? "Экзаменатор" : "Сотрудник"}</b><p style={{whiteSpace:"pre-wrap"}}>{message.text}</p></div>)}
                       <p>Критерии · {task?.criteria.join(" · ")}</p>
                       <p>
-                        {task?.task_type === "text" ? "Оценка LLM" : "Автоматическая проверка"} · {a.ai_feedback.passed ? "Зачтено" : "На доработку"} · {a.ai_feedback.score} ·{" "}
+                        {(task?.task_type === "text" || task?.task_type === "oral_exam" || task?.task_type === "case") ? "Оценка LLM" : "Автоматическая проверка"} · {a.ai_feedback.passed ? "Зачтено" : "На доработку"} · {a.ai_feedback.score} ·{" "}
                         {a.ai_feedback.summary}
                       </p>
                       <p>{a.ai_feedback.mistakes?.join(" · ")}</p>
+                      {a.ai_feedback.study_recommendations?.length ? <><b>Рекомендации ИИ</b><ul>{a.ai_feedback.study_recommendations.map((r,i)=><li key={i}>{r}</li>)}</ul></> : null}
                       {a.manager_verified ? (
                         <p>
                           Решение наставника · {a.score}/100 ·{" "}
