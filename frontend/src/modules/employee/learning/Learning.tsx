@@ -1,3 +1,5 @@
+import { Exam } from "./Exam";
+import { ExamResult } from "./ExamResult";
 import { Icon } from "../../../shared/ui";
 import { BlockMedia } from "../../../shared/BlockMedia";
 import Markdown from "react-markdown";
@@ -111,7 +113,9 @@ export default function Learning({ blockId }: { blockId?: string }) {
             <p className="small">Источник: {block.source_section}</p>
           )}
         </Card>
-        {block.tasks.map(task => <TaskForm key={user.id + "/" + task.id} task={task} />)}
+        {block.tasks.map(task => task.task_type === "oral_exam"
+          ? <Exam key={user.id + "/" + task.id} employee={user.id} task={task.id} question={task.question} maxAttempts={task.max_attempts} refresh={refresh} />
+          : <TaskForm key={user.id + "/" + task.id} task={task} />)}
         {!block.tasks.length && (step.status === "completed" ? <p>Блок пройден.</p> :
           <button className="primary" onClick={async () => {
             try { await completeBlock(block.id, user.id); await refresh(); }
@@ -131,7 +135,7 @@ function TaskForm({ task }: { task: Task }) {
   const [result, setResult] = useState<Record<string, unknown> | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const needsText = task.task_type === "text" || task.task_type === "oral_exam";
+  const needsText = task.task_type === "text";
   const options = (task?.payload.options || []) as {
     id: string;
     text: string;
@@ -145,6 +149,7 @@ function TaskForm({ task }: { task: Task }) {
     cert: boolean;
     coating: string;
   }[];
+  const openCase = task.task_type === "case" && !suppliers.length;
   async function submit() {
 
     setBusy(true);
@@ -153,7 +158,7 @@ function TaskForm({ task }: { task: Task }) {
       const userAnswer =
         task.task_type === "sequence"
           ? { order }
-          : task.task_type === "case"
+          : openCase ? { text: text.trim() } : task.task_type === "case"
             ? { selected: answer, text }
             : needsText ? { text: text.trim() } : { selected: answer };
       const data = await submitTask(task.id, user.id, userAnswer);
@@ -166,7 +171,6 @@ function TaskForm({ task }: { task: Task }) {
       setBusy(false);
     }
   }
-  const feedback = result?.ai_feedback as Record<string, unknown> | undefined;
   return (
   <Card title={task.question}>
     {task.task_type === "single_choice" && (
@@ -225,6 +229,7 @@ function TaskForm({ task }: { task: Task }) {
     )}
     {task.task_type === "case" && (
       <>
+        {typeof task.payload.hint === "string" && <p>{task.payload.hint}</p>}
         <div className="suppliers space">
           {suppliers.map((s) => (
             <label className="choice" key={s.id}>
@@ -264,28 +269,14 @@ function TaskForm({ task }: { task: Task }) {
     <div className="actions">
       <button
         className="primary"
-        disabled={busy || (needsText ? !text.trim() : task.task_type !== "sequence" && !answer)}
+        disabled={busy || ((needsText || openCase) ? !text.trim() : task.task_type !== "sequence" && !answer)}
         onClick={submit}
       >
         {busy ? "Проверяем…" : "Отправить ответ"}
       </button>
     </div>
     {error && <Empty>{error}</Empty>}
-    {result && (
-      <div className="hint" role="status">
-        <b>{result.passed ? "Ответ принят" : "Проверь ответ"}</b>
-        <p>
-          {String(
-            (result.ai_feedback as Record<string, unknown>)?.summary ||
-              "Результат сохранён.",
-          )}
-        </p>
-        {Array.isArray(feedback?.mistakes) && feedback.mistakes.length > 0 && (
-          <ul>{feedback.mistakes.map((reason, i) => <li key={i}>{String(reason)}</li>)}</ul>
-        )}
-        <p className="small">Баллы: {String(result.score)}</p>
-      </div>
-    )}
+    {result && <ExamResult result={result} employee={user.id} />}
   </Card>
   );
 }

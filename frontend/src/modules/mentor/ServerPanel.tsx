@@ -8,11 +8,9 @@ import { Remote, Action } from "../../shared/Remote";
 import { users, blocks, card } from "../../shared/api/practice";
 import {
   positions,
-  materials,
   staff,
   importText,
   field,
-  portal,
   post,
   assign,
   template,
@@ -117,7 +115,6 @@ function Directory() {
           <TeamDirectory colleagues={people.filter(p => p.role === "employee")} actions={p => (
             <div className="actions">
               <Link className="textlink" to={card(p.id)}>Карточка сотрудника</Link>
-              <Link className="textlink" to={portal(p.id)}>Открыть кабинет сотрудника</Link>
             </div>
           )} />
         </>
@@ -420,18 +417,6 @@ export function ServerPanel({ section }: { section: string }) {
     analytics: <Summary />,
     support: <Inbox />,
     roadmaps: <Builder />,
-    library: (
-      <Remote load={materials}>
-        {(rows) =>
-          rows.map((m) => (
-            <details key={m.id}>
-              <summary>{m.title}</summary>
-              <p style={{ whiteSpace: "pre-line" }}>{m.raw_text}</p>
-            </details>
-          ))
-        }
-      </Remote>
-    ),
   };
   if (section === "employees") return <div className="stack"><Directory /></div>;
   return views[section] ? (

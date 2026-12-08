@@ -1,5 +1,5 @@
 import { employeeRoutes } from "../modules/employee/routes";
-import { BrowserRouter, Routes, Route, Navigate, Link, useMatch } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useMatch } from "react-router-dom";
 import { mentorRoutes } from "../modules/mentor/routes";
 
 
@@ -23,7 +23,7 @@ export function AppRouter() {
         {employeeRoutes}
         <Route
           path="*"
-          element={<Link to="/mentor">Открыть кабинет администратора</Link>}
+          element={<p>Страница не найдена.</p>}
         />
       </Routes>
     </BrowserRouter>

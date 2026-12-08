@@ -1,4 +1,5 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Exam } from "../learning/Exam";
 import { BlockMedia } from "../../../shared/BlockMedia";
 import Markdown from "react-markdown";
 import { portal, post } from "../../../shared/api/platform";
@@ -25,10 +26,12 @@ export function Practice() {
                             });
                         } })), _jsx("h1", { children: b.title }), _jsx(Markdown, { children: b.theory_markdown }), _jsx(BlockMedia, { items: b.media_items }), _jsxs("label", { children: ["\u0421\u043E\u0442\u0440\u0443\u0434\u043D\u0438\u043A \u0434\u043B\u044F \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0438", _jsxs("select", { value: person, onChange: (e) => set(e.target.value), children: [_jsx("option", { value: "", children: "\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u0441\u043E\u0442\u0440\u0443\u0434\u043D\u0438\u043A\u0430" }), people.map((p) => (_jsx("option", { value: p.id, children: p.full_name }, p.id)))] })] }), person &&
                         b.tasks
-                            .filter((t) => t.task_type !== "case")
-                            .map((t) => _jsx(Other, { t: t, id: person }, person + t.id)), person &&
+                            .filter((t) => t.task_type !== "case" || !t.payload.suppliers?.length)
+                            .map((t) => t.task_type === "oral_exam"
+                            ? _jsx(Exam, { task: t.id, employee: person, question: t.question, maxAttempts: t.max_attempts }, person + t.id)
+                            : _jsx(Other, { t: t, id: person }, person + t.id)), person &&
                         b.tasks
-                            .filter((t) => t.task_type === "case")
+                            .filter((t) => t.task_type === "case" && t.payload.suppliers?.length)
                             .map((t) => _jsx(Case, { id: person, t: t }, person + t.id))] })) }, id) }));
 }
 function Other({ t, id }) {

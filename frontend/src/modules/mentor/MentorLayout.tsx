@@ -45,7 +45,6 @@ export function MentorLayout() {
             <b>{title}</b>
           </div>
           <div className="top-actions">
-          <Link to="/employee">Кабинет сотрудника</Link>
           <Link
             className="iconbutton"
             aria-label="Обращения"

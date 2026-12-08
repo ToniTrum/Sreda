@@ -1,16 +1,17 @@
 import { Penguin } from "./Penguin";
 import { useEffect, useState } from "react";
 import { useApp } from "../../../app/providers";
-import {
-  createSupport,
-  getSupport,
-  getMaterials,
-} from "../../../shared/api/employeeWorkspace";
+import { createSupport, getSupport } from "../../../shared/api/employeeWorkspace";
+import { request } from "../../../shared/api/client";
 import { Card } from "../../../shared/ui";
-export default function Companion({ close }: { close: () => void }) {
+export default function Companion({ close, blockId }: { close: () => void; blockId?: string }) {
   const { user } = useApp();
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
+  const [quiz, setQuiz] = useState(false);
+  const [history, setHistory] = useState<string[]>([]);
+  const [error, setError] = useState("");
+  const [source, setSource] = useState("");
   const [busy, setBusy] = useState(false);
   const [tickets, setTickets] = useState<Record<string, unknown>[]>([]);
   useEffect(() => {
@@ -18,43 +19,62 @@ export default function Companion({ close }: { close: () => void }) {
       .then(setTickets)
       .catch(() => {});
   }, [user.id]);
-  async function ask() {
-    if (!question.trim()) return;
+  async function ask(startQuiz = false) {
+    const input = question.trim();
+    if (busy || (!startQuiz && !input)) return;
+    let message = input;
+    if (startQuiz) {
+      message = "Задай один проверочный вопрос по теме текущего урока. Не раскрывай ответ.";
+    } else if (quiz) {
+      message = [
+        "Прокомментируй последний ответ сотрудника по теме текущего урока. При необходимости задай один следующий вопрос без подсказки.",
+        ...history,
+        "Сотрудник: " + input,
+      ].join("\n");
+    }
     setBusy(true);
+    setError("");
     try {
-      const materials = await getMaterials();
-      const q = question.toLowerCase();
-      const found = materials
-        .flatMap((m) => m.sections.map((s) => ({ ...s, material: m.title })))
-        .find(
-          (s) =>
-            s.title.toLowerCase().includes(q) ||
-            s.text
-              .toLowerCase()
-              .split(/[^\p{L}\p{N}]+/u)
-              .some((w) => w.length > 5 && q.includes(w)),
-        );
-      setAnswer(
-        found
-          ? `${found.text}\nИсточник: ${found.material}, ${found.title}`
-          : "В базе знаний нет точного ответа. Отправь вопрос куратору.",
-      );
+      const result = await request<{
+        answer: string;
+        found_in_kb: boolean;
+        source_material?: string | null;
+        source_section?: string | null;
+        used_llm: boolean;
+      }>("ai/chat", {
+        method: "POST",
+        json: { employee_id: user.id, block_id: blockId, message },
+      });
+      setAnswer(result.answer);
+      setSource([result.source_material, result.source_section].filter(Boolean).join(" · "));
+      if (startQuiz || quiz) {
+        const continuing = result.used_llm && result.found_in_kb;
+        setQuiz(continuing);
+        const previous = startQuiz ? [] : [...history, "Сотрудник: " + input];
+        setHistory(continuing ? [...previous, "Пиг: " + result.answer].slice(-8) : []);
+        if (continuing) setQuestion("");
+        else setError("Пиг не смог продолжить проверку по теме. Можно задать вопрос куратору.");
+      }
     } catch (e) {
-      setAnswer((e as Error).message);
+      setError((e as Error).message);
     } finally {
       setBusy(false);
     }
   }
   async function send() {
+    setError("");
     if (!question.trim()) return;
     setBusy(true);
     try {
-      await createSupport(user.id, question);
+      await createSupport(user.id, question, blockId);
+      setQuiz(false);
+      setHistory([]);
+      setSource("");
       setAnswer("Вопрос отправлен куратору.");
       setQuestion("");
       setTickets(await getSupport(user.id));
     } catch (e) {
-      setAnswer((e as Error).message);
+      setError((e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -87,22 +107,23 @@ export default function Companion({ close }: { close: () => void }) {
             </div>
           </div>
           <label className="word">
-            Твой вопрос
+            {quiz ? "Твой ответ" : "Твой вопрос"}
             <textarea
               className="input"
+              disabled={busy}
               rows={3}
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Например: кто согласует закупку?"
+              placeholder={quiz ? "Объясни свой ответ" : "Например: кто согласует закупку?"}
             />
           </label>
           <div className="actions">
             <button
               className="primary"
               disabled={busy || !question.trim()}
-              onClick={ask}
+              onClick={() => ask()}
             >
-              Найти ответ
+              {quiz ? "Проверить ответ" : "Спросить Пига"}
             </button>
             <button
               className="secondary"
@@ -112,9 +133,22 @@ export default function Companion({ close }: { close: () => void }) {
               Спросить куратора
             </button>
           </div>
+          {blockId && (
+            <button className="secondary" disabled={busy} onClick={() => {
+              if (!quiz) return void ask(true);
+              setQuiz(false);
+              setHistory([]);
+              setAnswer("");
+              setSource("");
+              setError("");
+            }}>{quiz ? "Завершить проверку" : "Проверь меня по теме"}</button>
+          )}
+          {busy && <p className="small" role="status">Ждём ответ…</p>}
+          {error && <p className="hint" role="alert">{error}</p>}
           {answer && (
             <Card title="Ответ">
-              <p className="preline">{answer}</p>
+              <p className="preline" aria-live="polite">{answer}</p>
+              {source && <p className="small">Источник: {source}</p>}
             </Card>
           )}
           {tickets.length > 0 && (

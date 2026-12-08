@@ -10,7 +10,8 @@ export async function request(path, { json, form, ...options } = {}) {
     headers.set("Accept", "application/json");
     if (json !== undefined)
         headers.set("Content-Type", "application/json");
-    const timeout = AbortSignal.timeout(form ? 300000 : 15000);
+    const generatingBlocks = options.method === "POST" && /^\/?ai\/generate-blocks$/.test(path);
+    const timeout = AbortSignal.timeout(generatingBlocks ? 180000 : form ? 300000 : /^\/?(ai\/|tasks\/[^/]+\/submit$)/.test(path) ? 60000 : 15000);
     const signal = options.signal
         ? AbortSignal.any([timeout, options.signal])
         : timeout;

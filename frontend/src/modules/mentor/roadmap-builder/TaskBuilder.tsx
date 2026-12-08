@@ -66,9 +66,7 @@ export function TaskBuilder() {
         <strong>Кому назначен блок</strong>
         <p role="status">{audienceStatus}</p>
         {recipients.map(person => <p key={person.id}>
-          <Link to={"/employee?employee=" + encodeURIComponent(person.id) + "#lesson/" + encodeURIComponent(blockId)}>
-            {person.name}
-          </Link> · {person.status === "locked" ? "откроется после предыдущего шага" : "может открыть блок"}
+          <span>{person.name}</span> · {person.status === "locked" ? "откроется после предыдущего шага" : "может открыть блок"}
         </p>)}
         <Link to="/mentor/roadmaps">Настроить и назначить маршрут</Link>
       </div>}
