@@ -1,3 +1,4 @@
+import { loadCompanyStructure } from "../../../shared/api/companyStructure";
 import { Icon } from "../../../shared/ui";
 import { TeamDirectory } from "../../../shared/ui/TeamDirectory";
 import { useEffect, useRef, useState } from "react";
@@ -5,8 +6,6 @@ import { useApp } from "../../../app/providers";
 import { navigate } from "../../../app/employeeNavigation";
 import {
   getColleagues,
-  getDepartments,
-  getDiagram,
   getMaterials,
   track,
 } from "../../../shared/api/employeeWorkspace";
@@ -25,23 +24,18 @@ export default function Company({ tab: requestedTab }: { tab?: string }) {
   const [zoom, setZoom] = useState(0.75);
   const [pan, setPan] = useState({ x: 20, y: 25 });
   const [error, setError] = useState("");
+  const [teamError, setTeamError] = useState("");
+  const [docsError, setDocsError] = useState("");
   const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(
     null,
   );
   useEffect(() => {
-    Promise.all([
-      getDepartments(),
-      getDiagram(),
-      getColleagues(),
-      getMaterials(),
-    ])
-      .then(([d, g, c, m]) => {
-        setDepartments(d);
-        setDiagram(g);
-        setColleagues(c);
-        setMaterials(m);
-      })
-      .catch((e) => setError(e.message));
+    loadCompanyStructure().then(({ departments, diagram }) => {
+      setDepartments(departments);
+      setDiagram(diagram);
+    }).catch(e => setError(e.message));
+    getColleagues().then(setColleagues).catch(e => setTeamError(e.message));
+    getMaterials().then(setMaterials).catch(e => setDocsError(e.message));
   }, []);
   const my = colleagues.find((c) => c.id === user.id);
   const myDept = departments.find((d) => d.title === my?.department);
@@ -115,6 +109,7 @@ export default function Company({ tab: requestedTab }: { tab?: string }) {
               </button>
             </div>
           </div>
+          {diagram && !diagram.nodes.length && <Empty>Схема компании пока пуста.</Empty>}
           <div className="company-layout">
             <div
               className="canvas-frame"
@@ -214,7 +209,7 @@ export default function Company({ tab: requestedTab }: { tab?: string }) {
                           >
                             <span className="node-icon"><Icon name="company" /></span>
                             <strong>{d.title}</strong>
-                            <small>{d.level} уровень</small>
+                            {d.level && <small>{d.level} уровень</small>}
                           </button>
                         )
                       );
@@ -226,7 +221,7 @@ export default function Company({ tab: requestedTab }: { tab?: string }) {
             <aside className="canvas-details">
               {selectedDept ? (
                 <>
-                  <span className="pill">{selectedDept.level} уровень</span>
+                  {selectedDept.level && <span className="pill">{selectedDept.level} уровень</span>}
                   <h2>{selectedDept.title}</h2>
                   <p>{selectedDept.responsibility}</p>
                   <h3>Коллектив отдела</h3>
@@ -265,7 +260,7 @@ export default function Company({ tab: requestedTab }: { tab?: string }) {
           {error && <Empty>{error}</Empty>}
         </>
       ) : tab === "team" ? (
-        <TeamDirectory colleagues={colleagues} />
+        teamError ? <Empty>{teamError}</Empty> : <TeamDirectory colleagues={colleagues} />
       ) : (
         <div className="frame stack">
           {materials.map((m) => (
@@ -278,7 +273,7 @@ export default function Company({ tab: requestedTab }: { tab?: string }) {
               ))}
             </Card>
           ))}
-          {!materials.length && <Empty>Материалы пока не добавлены.</Empty>}
+          {docsError ? <Empty>{docsError}</Empty> : !materials.length && <Empty>Материалы пока не добавлены.</Empty>}
         </div>
       )}
     </>

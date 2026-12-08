@@ -2,23 +2,12 @@ import { Icon } from "../../../shared/ui";
 import { useEffect, useRef, useState } from "react";
 import type { Department, Diagram } from "../../../shared/types";
 import { Remote } from "../../../shared/Remote";
-import { ApiError } from "../../../shared/api/client";
-import { getDepartments, getDiagram, saveDiagram } from "../../../shared/api/employeeWorkspace";
+import { loadCompanyStructure } from "../../../shared/api/companyStructure";
+import { saveDiagram } from "../../../shared/api/employeeWorkspace";
 import { Card, Empty } from "../../../shared/ui";
-async function loadCompanyDiagram() {
-  const [departments, diagram] = await Promise.all([
-    getDepartments(),
-    getDiagram().catch((error) => {
-      if (error instanceof ApiError && error.status === 404) return null;
-      throw error;
-    }),
-  ]);
-  return { departments, diagram };
-}
-
 export function CompanyDiagramPage() {
   return (
-    <Remote load={loadCompanyDiagram}>
+    <Remote load={loadCompanyStructure}>
       {({ departments, diagram }, refresh) => (
         <DiagramEditor departments={departments} diagram={diagram} onSaved={refresh} />
       )}
@@ -129,6 +118,7 @@ function DiagramEditor({
             </button>
           ))}
         </div>
+        {!nodes.length && <Empty>{departments.length ? "Добавьте отдел на схему кнопкой выше." : "В компании пока нет отделов для схемы."}</Empty>}
         <div className="diagram-zoom" role="group" aria-label="Масштаб схемы">
           <button className="secondary" aria-label="Уменьшить масштаб" disabled={scale === 40} onClick={() => changeScale(-10)}>−</button>
           <output>{scale}%</output>
@@ -233,7 +223,7 @@ function DiagramEditor({
                 >
                   <span className="node-icon"><Icon name="company" /></span>
                   <strong>{d?.title || n.id}</strong>
-                  <small>{d?.level} уровень</small>
+                  {d?.level && <small>{d.level} уровень</small>}
                   <button
                     className="node-remove"
                     onClick={() => {

@@ -2,22 +2,11 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { Icon } from "../../../shared/ui";
 import { useEffect, useRef, useState } from "react";
 import { Remote } from "../../../shared/Remote";
-import { ApiError } from "../../../shared/api/client";
-import { getDepartments, getDiagram, saveDiagram } from "../../../shared/api/employeeWorkspace";
+import { loadCompanyStructure } from "../../../shared/api/companyStructure";
+import { saveDiagram } from "../../../shared/api/employeeWorkspace";
 import { Card, Empty } from "../../../shared/ui";
-async function loadCompanyDiagram() {
-    const [departments, diagram] = await Promise.all([
-        getDepartments(),
-        getDiagram().catch((error) => {
-            if (error instanceof ApiError && error.status === 404)
-                return null;
-            throw error;
-        }),
-    ]);
-    return { departments, diagram };
-}
 export function CompanyDiagramPage() {
-    return (_jsx(Remote, { load: loadCompanyDiagram, children: ({ departments, diagram }, refresh) => (_jsx(DiagramEditor, { departments: departments, diagram: diagram, onSaved: refresh })) }));
+    return (_jsx(Remote, { load: loadCompanyStructure, children: ({ departments, diagram }, refresh) => (_jsx(DiagramEditor, { departments: departments, diagram: diagram, onSaved: refresh })) }));
 }
 function DiagramEditor({ diagram, departments, onSaved, }) {
     const [nodes, setNodes] = useState([]);
@@ -82,7 +71,7 @@ function DiagramEditor({ diagram, departments, onSaved, }) {
             setMessage(e.message);
         }
     }
-    return (_jsx("div", { className: "frame-wide stack", children: _jsxs(Card, { children: [_jsx("p", { className: "small space", children: "\u0414\u043E\u0441\u0442\u0443\u043F \u0440\u0443\u043A\u043E\u0432\u043E\u0434\u0438\u0442\u0435\u043B\u044F \u043F\u0440\u043E\u0432\u0435\u0440\u044F\u0435\u0442\u0441\u044F \u0441\u0435\u0440\u0432\u0435\u0440\u043E\u043C. \u0414\u043E\u0431\u0430\u0432\u044C \u043E\u0442\u0434\u0435\u043B\u044B \u0438\u0437 \u0437\u0430\u0433\u043E\u0442\u043E\u0432\u043E\u043A, \u0441\u043E\u0435\u0434\u0438\u043D\u0438 \u0438\u0445 \u0441\u0442\u0440\u0435\u043B\u043A\u0430\u043C\u0438 \u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u0438. \u0417\u0430\u0436\u043C\u0438 \u043B\u0435\u0432\u0443\u044E \u043A\u043D\u043E\u043F\u043A\u0443 \u043D\u0430 \u0444\u043E\u043D\u0435, \u0447\u0442\u043E\u0431\u044B \u043F\u0435\u0440\u0435\u0434\u0432\u0438\u043D\u0443\u0442\u044C \u0441\u0445\u0435\u043C\u0443, \u0438\u043B\u0438 \u043D\u0430 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0435, \u0447\u0442\u043E\u0431\u044B \u043F\u0435\u0440\u0435\u0434\u0432\u0438\u043D\u0443\u0442\u044C \u043E\u0442\u0434\u0435\u043B." }), _jsxs("label", { className: "word", children: ["\u041D\u0430\u0437\u0432\u0430\u043D\u0438\u0435", _jsx("input", { className: "input", value: title, onChange: (e) => setTitle(e.target.value) })] }), _jsx("div", { className: "inline wrap", children: departments.map((d) => (_jsxs("button", { className: "secondary", disabled: nodes.some((n) => n.id === d.id), onClick: () => addNode(d.id), children: ["+ ", d.title] }, d.id))) }), _jsxs("div", { className: "diagram-zoom", role: "group", "aria-label": "\u041C\u0430\u0441\u0448\u0442\u0430\u0431 \u0441\u0445\u0435\u043C\u044B", children: [_jsx("button", { className: "secondary", "aria-label": "\u0423\u043C\u0435\u043D\u044C\u0448\u0438\u0442\u044C \u043C\u0430\u0441\u0448\u0442\u0430\u0431", disabled: scale === 40, onClick: () => changeScale(-10), children: "\u2212" }), _jsxs("output", { children: [scale, "%"] }), _jsx("button", { className: "secondary", "aria-label": "\u0423\u0432\u0435\u043B\u0438\u0447\u0438\u0442\u044C \u043C\u0430\u0441\u0448\u0442\u0430\u0431", disabled: scale === 180, onClick: () => changeScale(10), children: "+" })] }), _jsx("div", { ref: canvas, className: "editor-canvas", onPointerDown: (event) => {
+    return (_jsx("div", { className: "frame-wide stack", children: _jsxs(Card, { children: [_jsx("p", { className: "small space", children: "\u0414\u043E\u0441\u0442\u0443\u043F \u0440\u0443\u043A\u043E\u0432\u043E\u0434\u0438\u0442\u0435\u043B\u044F \u043F\u0440\u043E\u0432\u0435\u0440\u044F\u0435\u0442\u0441\u044F \u0441\u0435\u0440\u0432\u0435\u0440\u043E\u043C. \u0414\u043E\u0431\u0430\u0432\u044C \u043E\u0442\u0434\u0435\u043B\u044B \u0438\u0437 \u0437\u0430\u0433\u043E\u0442\u043E\u0432\u043E\u043A, \u0441\u043E\u0435\u0434\u0438\u043D\u0438 \u0438\u0445 \u0441\u0442\u0440\u0435\u043B\u043A\u0430\u043C\u0438 \u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u0438. \u0417\u0430\u0436\u043C\u0438 \u043B\u0435\u0432\u0443\u044E \u043A\u043D\u043E\u043F\u043A\u0443 \u043D\u0430 \u0444\u043E\u043D\u0435, \u0447\u0442\u043E\u0431\u044B \u043F\u0435\u0440\u0435\u0434\u0432\u0438\u043D\u0443\u0442\u044C \u0441\u0445\u0435\u043C\u0443, \u0438\u043B\u0438 \u043D\u0430 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0435, \u0447\u0442\u043E\u0431\u044B \u043F\u0435\u0440\u0435\u0434\u0432\u0438\u043D\u0443\u0442\u044C \u043E\u0442\u0434\u0435\u043B." }), _jsxs("label", { className: "word", children: ["\u041D\u0430\u0437\u0432\u0430\u043D\u0438\u0435", _jsx("input", { className: "input", value: title, onChange: (e) => setTitle(e.target.value) })] }), _jsx("div", { className: "inline wrap", children: departments.map((d) => (_jsxs("button", { className: "secondary", disabled: nodes.some((n) => n.id === d.id), onClick: () => addNode(d.id), children: ["+ ", d.title] }, d.id))) }), !nodes.length && _jsx(Empty, { children: departments.length ? "Добавьте отдел на схему кнопкой выше." : "В компании пока нет отделов для схемы." }), _jsxs("div", { className: "diagram-zoom", role: "group", "aria-label": "\u041C\u0430\u0441\u0448\u0442\u0430\u0431 \u0441\u0445\u0435\u043C\u044B", children: [_jsx("button", { className: "secondary", "aria-label": "\u0423\u043C\u0435\u043D\u044C\u0448\u0438\u0442\u044C \u043C\u0430\u0441\u0448\u0442\u0430\u0431", disabled: scale === 40, onClick: () => changeScale(-10), children: "\u2212" }), _jsxs("output", { children: [scale, "%"] }), _jsx("button", { className: "secondary", "aria-label": "\u0423\u0432\u0435\u043B\u0438\u0447\u0438\u0442\u044C \u043C\u0430\u0441\u0448\u0442\u0430\u0431", disabled: scale === 180, onClick: () => changeScale(10), children: "+" })] }), _jsx("div", { ref: canvas, className: "editor-canvas", onPointerDown: (event) => {
                         if (event.button !== 0 || event.target.closest(".canvas-node"))
                             return;
                         event.preventDefault();
@@ -127,7 +116,7 @@ function DiagramEditor({ diagram, departments, onSaved, }) {
                                                 }
                                                 : x));
                                         }
-                                    }, onPointerUp: () => (drag.current = null), children: [_jsx("span", { className: "node-icon", children: _jsx(Icon, { name: "company" }) }), _jsx("strong", { children: d?.title || n.id }), _jsxs("small", { children: [d?.level, " \u0443\u0440\u043E\u0432\u0435\u043D\u044C"] }), _jsx("button", { className: "node-remove", onClick: () => {
+                                    }, onPointerUp: () => (drag.current = null), children: [_jsx("span", { className: "node-icon", children: _jsx(Icon, { name: "company" }) }), _jsx("strong", { children: d?.title || n.id }), d?.level && _jsxs("small", { children: [d.level, " \u0443\u0440\u043E\u0432\u0435\u043D\u044C"] }), _jsx("button", { className: "node-remove", onClick: () => {
                                                 setNodes(nodes.filter((x) => x.id !== n.id));
                                                 setEdges(edges.filter((x) => x.source !== n.id && x.target !== n.id));
                                             }, "aria-label": "Удалить " + (d?.title || n.id), children: "\u00D7" })] }, n.id));

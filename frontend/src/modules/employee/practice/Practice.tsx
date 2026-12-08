@@ -1,3 +1,4 @@
+import { Exam } from "../learning/Exam";
 import { BlockMedia } from "../../../shared/BlockMedia";
 import Markdown from "react-markdown";
 import { portal, post } from "../../../shared/api/platform";
@@ -101,11 +102,13 @@ export function Practice() {
             </label>
             {person &&
               b.tasks
-                .filter((t) => t.task_type !== "case")
-                .map((t) => <Other key={person + t.id} t={t} id={person} />)}
+                .filter((t) => t.task_type !== "case" || !t.payload.suppliers?.length)
+                .map((t) => t.task_type === "oral_exam"
+                  ? <Exam key={person + t.id} task={t.id} employee={person} question={t.question} maxAttempts={t.max_attempts} />
+                  : <Other key={person + t.id} t={t} id={person} />)}
             {person &&
               b.tasks
-                .filter((t) => t.task_type === "case")
+                .filter((t) => t.task_type === "case" && t.payload.suppliers?.length)
                 .map((t) => <Case key={person + t.id} id={person} t={t} />)}
           </>
         )}

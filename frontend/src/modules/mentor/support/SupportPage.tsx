@@ -18,9 +18,6 @@ export function SupportPage() {
     return (
       <section className="box">
         <h2>Очередь вопросов</h2>
-        <Link className="textlink" target="_blank" to="/employee/support">
-          Открыть форму сотрудника ↗
-        </Link>
         <label>
           Статус
           <select

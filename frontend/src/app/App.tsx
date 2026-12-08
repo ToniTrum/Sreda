@@ -108,7 +108,7 @@ export default function EmployeeWorkspace() {
     user && roadmap ? (
       <Context.Provider value={{ user, roadmap, refresh }}>
         {renderPage()}
-        {help && <Companion close={() => setHelp(false)} />}
+        {help && <Companion key={JSON.stringify([user.id, route.page, route.id])} blockId={route.page === "lesson" ? route.id : undefined} close={() => setHelp(false)} />}
       </Context.Provider>
     ) : (
       <Feedback tone={error ? "error" : "loading"}>{error || "Загружаем данные…"}</Feedback>
@@ -126,7 +126,6 @@ export default function EmployeeWorkspace() {
           </b>
         </div>
         <div className="top-actions">
-          <a href="/mentor">Кабинет администратора</a>
           <button className="tool" onClick={() => setHelp(true)}>
             <Icon name="help" /> <span>Помощь</span>
           </button>

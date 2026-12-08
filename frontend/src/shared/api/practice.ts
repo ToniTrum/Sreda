@@ -1,5 +1,6 @@
 import { request } from "./client";
 export type Task = {
+  max_attempts?: number;
   id: string;
   question: string;
   task_type: string;

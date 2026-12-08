@@ -1,3 +1,4 @@
+import { TrainingAnalytics } from "./analytics/TrainingAnalytics";
 import { TaskBuilder } from "./roadmap-builder/TaskBuilder";
 import { CompanyDiagramPage } from "./roadmap-builder/DiagramEditor";
 import { ServerReview } from "./review/ServerReview";
@@ -17,7 +18,9 @@ export const mentorRoutes = (
           key={path}
           path={path}
           element={
-            path === "tasks" ? (
+            path === "analytics" ? (
+              <TrainingAnalytics />
+            ) : path === "tasks" ? (
               <TaskBuilder />
             ) : path === "company" ? (
               <CompanyDiagramPage />

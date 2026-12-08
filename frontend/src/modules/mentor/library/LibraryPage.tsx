@@ -1,7 +1,11 @@
+import Markdown from "react-markdown";
 import { request } from "../../../shared/api/client";
 import type { MediaItem } from "../../../shared/library";
 import { useRef, useState } from "react";
-import { Action } from "../../../shared/Remote";
+import { Generator } from "./Generator";
+import { blocks } from "../../../shared/api/practice";
+import { materials } from "../../../shared/api/platform";
+import { Action, Remote } from "../../../shared/Remote";
 import { prepare, type Material } from "../../../shared/library";
 import { importText } from "../../../shared/api/platform";
 import { list } from "../../../shared/localLibrary";
@@ -18,7 +22,18 @@ export function LibraryPage() {
   const [draft, setDraft] = useState<Material>();
   const [legacy] = useState(() => { try { return list(); } catch { return []; } });
   const [message, setMessage] = useState("");
-  return <section className="box">
+  const [revision, refresh] = useState(0);
+  return <>
+    <section className="box"><h2>Данные сервера</h2>
+      <Remote key={revision} load={() => Promise.all([materials(), blocks()])}>{([sources, lessons]) => <>
+        {sources.map(m => <details key={m.id}><summary>{m.title}</summary><div className="bodytext"><Markdown>{m.raw_text}</Markdown></div></details>)}
+        <h3>Опубликованные блоки</h3>
+        {lessons.length ? lessons.map(b => <details key={b.id}><summary>{b.title}</summary>
+          <div className="bodytext"><Markdown>{b.theory_markdown}</Markdown></div></details>) : <p>Пока нет блоков.</p>}
+      </>}</Remote>
+    </section>
+    <Generator changed={() => refresh(v => v + 1)} />
+    <section className="box">
     <h2>Добавить учебный материал</h2>
     <p>Разделите текст на блоки пустыми строками. Выбранные здесь файлы появятся в первом блоке.</p>
     <form onSubmit={event => {
@@ -66,5 +81,5 @@ export function LibraryPage() {
       <Action label="Перенести текст и блоки в базу" save={async () => { await publish(m); window.location.reload(); }}>
         <p>Будут опубликованы все блоки этого материала.</p>
       </Action></details>)}
-  </section>;
+  </section></>;
 }

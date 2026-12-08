@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Remote, Action } from "../../shared/Remote";
 import { users, blocks, card } from "../../shared/api/practice";
-import { positions, materials, field, portal, post, assign, template, reports, tickets, } from "../../shared/api/platform";
+import { positions, field, post, assign, template, reports, tickets, } from "../../shared/api/platform";
 function Select({ rows, name, label, optional = false, }) {
     return (_jsxs("label", { children: [label, _jsxs("select", { required: !optional, name: name, children: [_jsx("option", { value: "", children: "\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435" }), rows.map((r) => (_jsx("option", { value: r.id, children: r.title }, r.id)))] })] }));
 }
@@ -28,7 +28,7 @@ function Directory() {
                                         refresh();
                                     }, children: [_jsxs("label", { children: ["\u0418\u043C\u044F", _jsx("input", { required: true, name: "name" })] }), _jsxs("label", { children: ["\u0420\u043E\u043B\u044C", _jsxs("select", { name: "role", children: [_jsx("option", { value: "employee", children: "\u0421\u043E\u0442\u0440\u0443\u0434\u043D\u0438\u043A" }), _jsx("option", { value: "mentor", children: "\u041D\u0430\u0441\u0442\u0430\u0432\u043D\u0438\u043A" }), _jsx("option", { value: "manager", children: "\u0420\u0443\u043A\u043E\u0432\u043E\u0434\u0438\u0442\u0435\u043B\u044C" })] })] }), _jsx(Select, { optional: true, rows: jobs, label: "\u0414\u043E\u043B\u0436\u043D\u043E\u0441\u0442\u044C", name: "job" }), _jsx(Select, { optional: true, rows: people
                                                 .filter((p) => p.role !== "employee")
-                                                .map((p) => ({ id: p.id, title: p.full_name })), label: "\u041D\u0430\u0441\u0442\u0430\u0432\u043D\u0438\u043A", name: "mentor" })] })] }), _jsx("button", { className: "secondary", onClick: refresh, children: "\u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u0441\u043F\u0438\u0441\u043E\u043A" })] }), _jsx(TeamDirectory, { colleagues: people.filter(p => p.role === "employee"), actions: p => (_jsxs("div", { className: "actions", children: [_jsx(Link, { className: "textlink", to: card(p.id), children: "\u041A\u0430\u0440\u0442\u043E\u0447\u043A\u0430 \u0441\u043E\u0442\u0440\u0443\u0434\u043D\u0438\u043A\u0430" }), _jsx(Link, { className: "textlink", to: portal(p.id), children: "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u043A\u0430\u0431\u0438\u043D\u0435\u0442 \u0441\u043E\u0442\u0440\u0443\u0434\u043D\u0438\u043A\u0430" })] })) })] })) }));
+                                                .map((p) => ({ id: p.id, title: p.full_name })), label: "\u041D\u0430\u0441\u0442\u0430\u0432\u043D\u0438\u043A", name: "mentor" })] })] }), _jsx("button", { className: "secondary", onClick: refresh, children: "\u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u0441\u043F\u0438\u0441\u043E\u043A" })] }), _jsx(TeamDirectory, { colleagues: people.filter(p => p.role === "employee"), actions: p => (_jsx("div", { className: "actions", children: _jsx(Link, { className: "textlink", to: card(p.id), children: "\u041A\u0430\u0440\u0442\u043E\u0447\u043A\u0430 \u0441\u043E\u0442\u0440\u0443\u0434\u043D\u0438\u043A\u0430" }) })) })] })) }));
 }
 function Builder() {
     const [ids, set] = useState([]);
@@ -115,7 +115,6 @@ export function ServerPanel({ section }) {
         analytics: _jsx(Summary, {}),
         support: _jsx(Inbox, {}),
         roadmaps: _jsx(Builder, {}),
-        library: (_jsx(Remote, { load: materials, children: (rows) => rows.map((m) => (_jsxs("details", { children: [_jsx("summary", { children: m.title }), _jsx("p", { style: { whiteSpace: "pre-line" }, children: m.raw_text })] }, m.id))) })),
     };
     if (section === "employees")
         return _jsx("div", { className: "stack", children: _jsx(Directory, {}) });
